@@ -10,7 +10,7 @@ let mode = "home";
 let level = 1;
 let score = 0;
 let lives = 3;
-let timeLeft = 90;
+let timeLeft = 60;
 let lastTime = 0;
 let timerCount = 0;
 let hitCooldown = 0;
@@ -51,7 +51,7 @@ function createLevel() {
     player.y = 280;
     hitCooldown = 0;
     timerCount = 0;
-    timeLeft = 90;
+    timeLeft = 60;
 
     particles = [];
 
