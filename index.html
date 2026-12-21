@@ -4,27 +4,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coral Bellows - Phase 1</title>
+    <title>Coral Bellows - 3 Levels</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <h1>🌊 Coral Bellows</h1>
-    <h2>Phase 1 - The Shallow Shelf</h2>
+    <h2 id="levelTitle">Phase 1 - The Shallow Shelf</h2>
 
-    <p>Use Arrow Keys to move and press E to pump!</p>
+    <p id="instructions">Use Arrow Keys or WASD to move. Press E to pump!</p>
 
     <div id="game">
         <div id="player">🤿</div>
         <div id="hearth">🔥</div>
+        <div id="kelp1" class="obstacle">🌿</div>
+        <div id="kelp2" class="obstacle">🌿</div>
+        <div id="bubble1" class="obstacle">🫧</div>
+        <div id="bubble2" class="obstacle">🫧</div>
         <div id="exit">🚪</div>
     </div>
 
     <h3>Temperature: <span id="temperature">0</span>°</h3>
     <p id="message">Go near the hearth and press E!</p>
 
+    <button id="nextButton" onclick="nextLevel()" hidden>
+        Next Phase
+    </button>
+
     <p class="controls">
-        ⬆⬇⬅➡ Move | E - Pump | R - Restart
+        Arrow Keys / WASD - Move | E - Pump | R - Restart
     </p>
 
     <script src="script.js"></script>

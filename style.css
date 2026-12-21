@@ -20,32 +20,69 @@ h1 {
     overflow: hidden;
     border: 4px solid #5ee7ff;
     border-radius: 12px;
-    background: linear-gradient(
-        #087eaa,
-        #00334d
-    );
+    background: linear-gradient(#087eaa, #00334d);
 }
 
-#player {
+#player, #hearth, #exit, .obstacle {
     position: absolute;
-    left: 30px;
-    top: 130px;
-    font-size: 32px;
     z-index: 2;
 }
 
+#player {
+    left: 30px;
+    top: 130px;
+    font-size: 32px;
+}
+
 #hearth {
-    position: absolute;
     left: 220px;
     top: 130px;
     font-size: 35px;
 }
 
 #exit {
-    position: absolute;
     right: 20px;
     top: 130px;
     font-size: 35px;
+}
+
+.obstacle {
+    display: none;
+    font-size: 38px;
+}
+
+#kelp1 {
+    left: 130px;
+    top: 65px;
+    animation: moveKelp 2s infinite alternate ease-in-out;
+}
+
+#kelp2 {
+    left: 300px;
+    top: 205px;
+    animation: moveKelp 2.5s infinite alternate-reverse ease-in-out;
+}
+
+#bubble1 {
+    left: 120px;
+    top: 190px;
+    animation: moveBubble 2s infinite alternate;
+}
+
+#bubble2 {
+    left: 340px;
+    top: 65px;
+    animation: moveBubble 2.5s infinite alternate-reverse;
+}
+
+@keyframes moveKelp {
+    from { transform: translateX(0); }
+    to { transform: translateX(65px); }
+}
+
+@keyframes moveBubble {
+    from { transform: translateY(0); }
+    to { transform: translateY(-65px); }
 }
 
 #message {
@@ -55,6 +92,21 @@ h1 {
 
 .controls {
     color: #8be9fd;
+}
+
+button {
+    background: #00bcd4;
+    color: #001f3f;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #5ee7ff;
 }
 
 @media (max-width: 550px) {

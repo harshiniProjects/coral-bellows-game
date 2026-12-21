@@ -9,10 +9,21 @@ const player = document.getElementById("player");
 const tempDisplay = document.getElementById("temperature");
 const message = document.getElementById("message");
 const levelTitle = document.getElementById("levelTitle");
+const instructions = document.getElementById("instructions");
 const nextButton = document.getElementById("nextButton");
 
-const kelp1 = document.getElementById("kelp1");
-const kelp2 = document.getElementById("kelp2");
+const obstacles = [
+    document.getElementById("kelp1"),
+    document.getElementById("kelp2"),
+    document.getElementById("bubble1"),
+    document.getElementById("bubble2")
+];
+
+const levelNames = [
+    "The Shallow Shelf",
+    "Whispering Kelp",
+    "The Pearl Channels"
+];
 
 function updatePlayer() {
     player.style.left = x + "px";
@@ -29,41 +40,43 @@ function resetLevel() {
     nextButton.hidden = true;
     updatePlayer();
 
+    levelTitle.textContent =
+        "Phase " + currentLevel + " - " + levelNames[currentLevel - 1];
+
     if (currentLevel === 1) {
-        levelTitle.textContent = "Phase 1 - The Shallow Shelf";
         message.textContent = "Go near the hearth and press E!";
-        instructions.textContent =
-            "Use Arrow Keys or WASD to move. Press E to pump!";
-
-        kelp1.style.display = "none";
-        kelp2.style.display = "none";
+        instructions.textContent = "Move and activate the hearth!";
+    } else if (currentLevel === 2) {
+        message.textContent = "Avoid the kelp and activate the hearth!";
+        instructions.textContent = "Avoid moving kelp obstacles!";
     } else {
-        levelTitle.textContent = "Phase 2 - Whispering Kelp";
-        message.textContent = "Avoid the moving kelp and activate the hearth!";
-        instructions.textContent =
-            "Avoid kelp obstacles! Reach the hearth and press E.";
-
-        kelp1.style.display = "block";
-        kelp2.style.display = "block";
+        message.textContent = "Avoid the bubbles and activate the hearth!";
+        instructions.textContent = "Welcome to the Pearl Channels!";
     }
+
+    obstacles[0].style.display =
+        currentLevel === 2 ? "block" : "none";
+    obstacles[1].style.display =
+        currentLevel === 2 ? "block" : "none";
+    obstacles[2].style.display =
+        currentLevel === 3 ? "block" : "none";
+    obstacles[3].style.display =
+        currentLevel === 3 ? "block" : "none";
 }
 
-const instructions = document.getElementById("instructions");
-
-function touchesKelp() {
-    if (currentLevel !== 2) return false;
-
+function touchesObstacle() {
     const playerRect = player.getBoundingClientRect();
-    const kelpElements = [kelp1, kelp2];
 
-    for (const kelp of kelpElements) {
-        const kelpRect = kelp.getBoundingClientRect();
+    for (const obstacle of obstacles) {
+        if (obstacle.style.display === "none") continue;
+
+        const obstacleRect = obstacle.getBoundingClientRect();
 
         if (
-            playerRect.left < kelpRect.right &&
-            playerRect.right > kelpRect.left &&
-            playerRect.top < kelpRect.bottom &&
-            playerRect.bottom > kelpRect.top
+            playerRect.left < obstacleRect.right &&
+            playerRect.right > obstacleRect.left &&
+            playerRect.top < obstacleRect.bottom &&
+            playerRect.bottom > obstacleRect.top
         ) {
             return true;
         }
@@ -77,15 +90,17 @@ document.addEventListener("keydown", function(event) {
 
     if (completed) return;
 
-    if (
-        ["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)
-    ) {
+    if ([
+        "arrowup", "arrowdown",
+        "arrowleft", "arrowright"
+    ].includes(key)) {
         event.preventDefault();
     }
 
     let oldX = x;
     let oldY = y;
 
+    // Player movement
     if (key === "arrowright" || key === "d") x += 10;
     if (key === "arrowleft" || key === "a") x -= 10;
     if (key === "arrowup" || key === "w") y -= 10;
@@ -96,14 +111,15 @@ document.addEventListener("keydown", function(event) {
 
     updatePlayer();
 
-    if (touchesKelp()) {
+    // Obstacle collision
+    if (touchesObstacle()) {
         x = oldX;
         y = oldY;
         updatePlayer();
-        message.textContent = "Careful! Kelp is blocking your way!";
+        message.textContent = "Careful! Avoid the obstacles!";
     }
 
-    // Pump the hearth
+    // Pump hearth
     if (key === "e") {
         const distance = Math.sqrt(
             Math.pow(x - 220, 2) +
@@ -124,7 +140,7 @@ document.addEventListener("keydown", function(event) {
         }
     }
 
-    // Reach the exit
+    // Exit check
     if (
         temperature >= 65 &&
         x >= 440 &&
@@ -134,24 +150,25 @@ document.addEventListener("keydown", function(event) {
         message.textContent =
             "🎉 Phase " + currentLevel + " Completed!";
 
-        if (currentLevel === 1) {
+        if (currentLevel < 3) {
             nextButton.hidden = false;
-            nextButton.textContent = "Unlock Phase 2";
+            nextButton.textContent =
+                "Unlock Phase " + (currentLevel + 1);
         } else {
             message.textContent =
-                "🏆 Congratulations! Both Phases Completed!";
+                "🏆 Congratulations! 3 Phases Completed!";
         }
     }
 
-    // Restart current phase
+    // Restart
     if (key === "r") {
         resetLevel();
     }
 });
 
 function nextLevel() {
-    if (currentLevel === 1 && completed) {
-        currentLevel = 2;
+    if (completed && currentLevel < 3) {
+        currentLevel++;
         resetLevel();
     }
 }
