@@ -2,39 +2,386 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coral Bellows - 3 Levels</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G1204: Coral Bellows</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: linear-gradient(#031d40, #087e9b);
+}
+
+h1 { color: #7df9ff; }
+
+.info {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+    flex-wrap: wrap;
+    margin: 15px;
+    font-weight: bold;
+}
+
+#game {
+    width: 600px;
+    height: 350px;
+    max-width: 95vw;
+    margin: 20px auto;
+    position: relative;
+    overflow: hidden;
+    border: 5px solid #7df9ff;
+    border-radius: 12px;
+    background: linear-gradient(#075985, #06304c);
+}
+
+#player, #hearth, #exit, .obstacle {
+    position: absolute;
+    font-size: 30px;
+    user-select: none;
+}
+
+#player {
+    left: 30px;
+    top: 270px;
+    z-index: 5;
+}
+
+#hearth {
+    left: 270px;
+    top: 150px;
+    font-size: 38px;
+}
+
+#exit {
+    left: 535px;
+    top: 20px;
+    font-size: 35px;
+    opacity: 0.4;
+}
+
+.obstacle { display: none; }
+
+#kelp1 { left:150px; top:90px; animation: vertical 2s infinite alternate; }
+#kelp2 { left:350px; top:200px; animation: vertical 2.5s infinite alternate-reverse; }
+
+#bubble1 { left:150px; top:220px; animation: bubble 2s infinite alternate; }
+#bubble2 { left:400px; top:80px; animation: bubble 2.5s infinite alternate-reverse; }
+
+#stone1 { left:180px; top:100px; animation: horizontal 2s infinite alternate; }
+#stone2 { left:400px; top:220px; animation: horizontal 2.5s infinite alternate-reverse; }
+
+#worm1 { left:120px; top:45px; animation: glow 2s infinite alternate; }
+#worm2 { left:330px; top:220px; animation: glow 2.5s infinite alternate-reverse; }
+
+#coral1 { left:170px; top:100px; animation: rotate 2s infinite alternate; }
+#coral2 { left:400px; top:200px; animation: rotate 2.5s infinite alternate-reverse; }
+
+#gate1 { left:150px; top:100px; animation: vertical 2s infinite alternate; }
+#gate2 { left:400px; top:200px; animation: rotate 3s infinite alternate; }
+
+#echo1 {
+    left: 130px;
+    top: 100px;
+    animation: echoMove 1.5s infinite alternate;
+}
+
+#echo2 {
+    left: 390px;
+    top: 220px;
+    animation: echoMove 2s infinite alternate-reverse;
+}
+
+#crystal1 {
+    left: 250px;
+    top: 50px;
+    animation: crystalGlow 1.5s infinite alternate;
+}
+
+#crystal2 {
+    left: 450px;
+    top: 120px;
+    animation: crystalGlow 2s infinite alternate-reverse;
+}
+
+@keyframes vertical {
+    from { transform: translateY(-20px); }
+    to { transform: translateY(60px); }
+}
+
+@keyframes bubble {
+    from { transform: translateY(30px); }
+    to { transform: translateY(-70px); }
+}
+
+@keyframes horizontal {
+    from { transform: translateX(-20px); }
+    to { transform: translateX(50px); }
+}
+
+@keyframes glow {
+    from { transform: translateX(0) scale(1); filter: brightness(1); }
+    to { transform: translateX(60px) scale(1.3); filter: brightness(2); }
+}
+
+@keyframes rotate {
+    from { transform: rotate(-20deg); }
+    to { transform: rotate(180deg); }
+}
+
+@keyframes echoMove {
+    from { transform: translateX(-30px) scale(1); }
+    to { transform: translateX(50px) scale(1.4); }
+}
+
+@keyframes crystalGlow {
+    from { filter: brightness(0.8); transform: scale(0.9); }
+    to { filter: brightness(2); transform: scale(1.3); }
+}
+
+button {
+    padding: 12px 25px;
+    margin: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #7df9ff;
+    color: #032b43;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#message {
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff59d;
+}
+
+.controls { line-height: 1.5; }
+</style>
 </head>
+
 <body>
 
-    <h1>🌊 Coral Bellows</h1>
-    <h2 id="levelTitle">Phase 1 - The Shallow Shelf</h2>
+<h1>🌊 G1204: Coral Bellows</h1>
+<h2 id="levelName"></h2>
 
-    <p id="instructions">Use Arrow Keys or WASD to move. Press E to pump!</p>
+<div class="info">
+    <span id="temperature">Temperature: 0°C</span>
+    <span id="phase">Phase: 1 / 8</span>
+</div>
 
-    <div id="game">
-        <div id="player">🤿</div>
-        <div id="hearth">🔥</div>
-        <div id="kelp1" class="obstacle">🌿</div>
-        <div id="kelp2" class="obstacle">🌿</div>
-        <div id="bubble1" class="obstacle">🫧</div>
-        <div id="bubble2" class="obstacle">🫧</div>
-        <div id="exit">🚪</div>
-    </div>
+<div id="game">
+    <div id="player">🤿</div>
+    <div id="hearth">🔥</div>
+    <div id="exit">🚪</div>
 
-    <h3>Temperature: <span id="temperature">0</span>°</h3>
-    <p id="message">Go near the hearth and press E!</p>
+    <div id="kelp1" class="obstacle">🌿</div>
+    <div id="kelp2" class="obstacle">🌱</div>
 
-    <button id="nextButton" onclick="nextLevel()" hidden>
-        Next Phase
-    </button>
+    <div id="bubble1" class="obstacle">🫧</div>
+    <div id="bubble2" class="obstacle">🫧</div>
 
-    <p class="controls">
-        Arrow Keys / WASD - Move | E - Pump | R - Restart
-    </p>
+    <div id="stone1" class="obstacle">🪨</div>
+    <div id="stone2" class="obstacle">🪨</div>
 
-    <script src="script.js"></script>
+    <div id="worm1" class="obstacle">🐛</div>
+    <div id="worm2" class="obstacle">✨</div>
+
+    <div id="coral1" class="obstacle">🪸</div>
+    <div id="coral2" class="obstacle">💎</div>
+
+    <div id="gate1" class="obstacle">🏛️</div>
+    <div id="gate2" class="obstacle">🔱</div>
+
+    <div id="echo1" class="obstacle">〰️</div>
+    <div id="echo2" class="obstacle">🌊</div>
+
+    <div id="crystal1" class="obstacle">💠</div>
+    <div id="crystal2" class="obstacle">🔷</div>
+</div>
+
+<p id="message"></p>
+
+<div class="controls">
+    <p>⬆️⬇️⬅️➡️ or WASD - Move</p>
+    <p>E - Pump the hearth</p>
+    <p>R - Restart phase</p>
+</div>
+
+<button onclick="nextLevel()">Next Phase ➜</button>
+
+<script>
+const player = document.getElementById("player");
+const message = document.getElementById("message");
+const exit = document.getElementById("exit");
+
+const temperatureText = document.getElementById("temperature");
+const levelText = document.getElementById("levelName");
+const phaseText = document.getElementById("phase");
+
+const obstacles = [
+    document.getElementById("kelp1"),
+    document.getElementById("kelp2"),
+    document.getElementById("bubble1"),
+    document.getElementById("bubble2"),
+    document.getElementById("stone1"),
+    document.getElementById("stone2"),
+    document.getElementById("worm1"),
+    document.getElementById("worm2"),
+    document.getElementById("coral1"),
+    document.getElementById("coral2"),
+    document.getElementById("gate1"),
+    document.getElementById("gate2"),
+    document.getElementById("echo1"),
+    document.getElementById("echo2"),
+    document.getElementById("crystal1"),
+    document.getElementById("crystal2")
+];
+
+const levelNames = [
+    "The Shallow Shelf",
+    "Whispering Kelp",
+    "The Pearl Channels",
+    "Sunken Causeway",
+    "Glowworm Gardens",
+    "The Broken Atoll",
+    "The Abyssal Ruins",
+    "The Trench of Echoes"
+];
+
+const messages = [
+    "Move to the hearth and press E!",
+    "Avoid the moving kelp!",
+    "Avoid the bubbles!",
+    "Cross the moving stones carefully!",
+    "Avoid the glowing worms!",
+    "Watch out for the broken coral shards!",
+    "Explore the ancient ruins and avoid the moving gates!",
+    "Explore the trench and discover the glowing crystals!"
+];
+
+let playerX = 30;
+let playerY = 270;
+let temperature = 0;
+let currentLevel = 1;
+let completed = false;
+
+function resetLevel() {
+    playerX = 30;
+    playerY = 270;
+    temperature = 0;
+    completed = false;
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+
+    temperatureText.textContent = "Temperature: 0°C";
+    levelText.textContent =
+        "Phase " + currentLevel + ": " + levelNames[currentLevel - 1];
+
+    phaseText.textContent = "Phase: " + currentLevel + " / 8";
+
+    exit.style.opacity = "0.4";
+
+    obstacles.forEach((obstacle, index) => {
+        const showObstacle =
+            (currentLevel === 2 && index < 2) ||
+            (currentLevel === 3 && index >= 2 && index < 4) ||
+            (currentLevel === 4 && index >= 4 && index < 6) ||
+            (currentLevel === 5 && index >= 6 && index < 8) ||
+            (currentLevel === 6 && index >= 8 && index < 10) ||
+            (currentLevel === 7 && index >= 10 && index < 12) ||
+            (currentLevel === 8 && index >= 12);
+
+        obstacle.style.display = showObstacle ? "block" : "none";
+    });
+
+    message.textContent = messages[currentLevel - 1];
+}
+
+function pumpHearth() {
+    const distance = Math.hypot(
+        playerX - 270,
+        playerY - 150
+    );
+
+    if (distance < 80) {
+        temperature = Math.min(65, temperature + 10);
+
+        temperatureText.textContent =
+            "Temperature: " + temperature + "°C";
+
+        if (temperature >= 65) {
+            message.textContent = "Hearth activated! Reach the exit!";
+            exit.style.opacity = "1";
+        } else {
+            message.textContent = "Hearth temperature increased!";
+        }
+    } else {
+        message.textContent = "Move closer to the hearth!";
+    }
+}
+
+function checkExit() {
+    const distance = Math.hypot(
+        playerX - 535,
+        playerY - 20
+    );
+
+    if (distance < 45 && temperature >= 65) {
+        completed = true;
+
+        if (currentLevel < 8) {
+            message.textContent = "Phase completed! Click Next Phase!";
+        } else {
+            message.textContent =
+                "🎉 Congratulations! All 8 Phases Completed!";
+        }
+    }
+}
+
+document.addEventListener("keydown", function(event) {
+    if (completed) return;
+
+    const key = event.key.toLowerCase();
+
+    if (key.startsWith("arrow")) {
+        event.preventDefault();
+    }
+
+    if (key === "arrowup" || key === "w") playerY -= 15;
+    if (key === "arrowdown" || key === "s") playerY += 15;
+    if (key === "arrowleft" || key === "a") playerX -= 15;
+    if (key === "arrowright" || key === "d") playerX += 15;
+
+    playerX = Math.max(0, Math.min(550, playerX));
+    playerY = Math.max(0, Math.min(300, playerY));
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+
+    if (key === "e") pumpHearth();
+    if (key === "r") resetLevel();
+
+    checkExit();
+});
+
+function nextLevel() {
+    if (completed && currentLevel < 8) {
+        currentLevel++;
+        resetLevel();
+    }
+}
+
+resetLevel();
+</script>
+
 </body>
 </html>
