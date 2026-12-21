@@ -5,6 +5,7 @@ const temperatureText = document.getElementById("temperature");
 const temperatureFill = document.getElementById("temperatureFill");
 const message = document.getElementById("message");
 const exit = document.getElementById("exit");
+const hearth = document.getElementById("hearth");
 
 let playerX = 30;
 let playerY = 180;
@@ -23,33 +24,18 @@ function movePlayer(event) {
 
     const key = event.key.toLowerCase();
 
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "e", "r"].includes(key)) {
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright",
+         "w", "a", "s", "d", "e", "r"].includes(key)) {
         event.preventDefault();
     }
 
-    if (key === "arrowup" || key === "w") {
-        playerY -= speed;
-    }
+    if (key === "arrowup" || key === "w") playerY -= speed;
+    if (key === "arrowdown" || key === "s") playerY += speed;
+    if (key === "arrowleft" || key === "a") playerX -= speed;
+    if (key === "arrowright" || key === "d") playerX += speed;
 
-    if (key === "arrowdown" || key === "s") {
-        playerY += speed;
-    }
-
-    if (key === "arrowleft" || key === "a") {
-        playerX -= speed;
-    }
-
-    if (key === "arrowright" || key === "d") {
-        playerX += speed;
-    }
-
-    if (key === "e") {
-        heatHearth();
-    }
-
-    if (key === "r") {
-        restartGame();
-    }
+    if (key === "e") heatHearth();
+    if (key === "r") restartGame();
 
     playerX = Math.max(0, Math.min(playerX, gameArea.clientWidth - player.offsetWidth));
     playerY = Math.max(0, Math.min(playerY, gameArea.clientHeight - player.offsetHeight));
@@ -59,8 +45,6 @@ function movePlayer(event) {
 }
 
 function heatHearth() {
-    const hearth = document.getElementById("hearth");
-
     const playerCenterX = playerX + player.offsetWidth / 2;
     const playerCenterY = playerY + player.offsetHeight / 2;
 
@@ -75,14 +59,19 @@ function heatHearth() {
     if (distance < 85) {
         temperature = Math.min(65, temperature + 10);
 
-        temperatureText.textContent = "Temperature: " + temperature + "°C";
-        temperatureFill.style.width = (temperature / 65 * 100) + "%";
+        temperatureText.textContent =
+            "Temperature: " + temperature + "°C";
 
-        message.textContent = "Hearth temperature increased!";
+        temperatureFill.style.width =
+            (temperature / 65 * 100) + "%";
 
         if (temperature >= 65) {
-            message.textContent = "🔥 Hearth activated! Find the exit!";
+            message.textContent =
+                "🔥 Crystal Hearth activated! Find the exit!";
             exit.style.opacity = "1";
+        } else {
+            message.textContent =
+                "The Crystal Hearth is getting warmer!";
         }
     } else {
         message.textContent = "Move closer to the hearth!";
@@ -101,9 +90,11 @@ function checkExit() {
 
     if (touching && temperature >= 65) {
         gameWon = true;
-        message.textContent = "🎉 Congratulations! You completed all 10 phases!";
+        message.textContent =
+            "🎉 Phase 11 Completed! The Crystal Abyss is conquered!";
     } else if (touching) {
-        message.textContent = "Heat the hearth to 65°C to unlock the exit!";
+        message.textContent =
+            "Heat the hearth to 65°C to unlock the exit!";
     }
 }
 
@@ -117,7 +108,7 @@ function restartGame() {
     temperatureFill.style.width = "30.76%";
     exit.style.opacity = "0.4";
 
-    message.textContent = "Explore the passage and find the hearth!";
+    message.textContent = "Explore the Crystal Abyss!";
 
     updatePlayer();
 }
