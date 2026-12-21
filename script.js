@@ -16,13 +16,16 @@ const obstacles = [
     document.getElementById("kelp1"),
     document.getElementById("kelp2"),
     document.getElementById("bubble1"),
-    document.getElementById("bubble2")
+    document.getElementById("bubble2"),
+    document.getElementById("stone1"),
+    document.getElementById("stone2")
 ];
 
 const levelNames = [
     "The Shallow Shelf",
     "Whispering Kelp",
-    "The Pearl Channels"
+    "The Pearl Channels",
+    "Sunken Causeway"
 ];
 
 function updatePlayer() {
@@ -45,23 +48,25 @@ function resetLevel() {
 
     if (currentLevel === 1) {
         message.textContent = "Go near the hearth and press E!";
-        instructions.textContent = "Move and activate the hearth!";
     } else if (currentLevel === 2) {
-        message.textContent = "Avoid the kelp and activate the hearth!";
-        instructions.textContent = "Avoid moving kelp obstacles!";
+        message.textContent = "Avoid the moving kelp!";
+    } else if (currentLevel === 3) {
+        message.textContent = "Avoid the floating bubbles!";
     } else {
-        message.textContent = "Avoid the bubbles and activate the hearth!";
-        instructions.textContent = "Welcome to the Pearl Channels!";
+        message.textContent = "Cross the moving stones carefully!";
     }
 
-    obstacles[0].style.display =
-        currentLevel === 2 ? "block" : "none";
-    obstacles[1].style.display =
-        currentLevel === 2 ? "block" : "none";
-    obstacles[2].style.display =
-        currentLevel === 3 ? "block" : "none";
-    obstacles[3].style.display =
-        currentLevel === 3 ? "block" : "none";
+    instructions.textContent =
+        "Move: Arrow Keys / WASD | Pump: E | Restart: R";
+
+    obstacles.forEach((obstacle, index) => {
+        obstacle.style.display =
+            (currentLevel === 2 && index < 2) ||
+            (currentLevel === 3 && index >= 2 && index < 4) ||
+            (currentLevel === 4 && index >= 4)
+                ? "block"
+                : "none";
+    });
 }
 
 function touchesObstacle() {
@@ -100,7 +105,6 @@ document.addEventListener("keydown", function(event) {
     let oldX = x;
     let oldY = y;
 
-    // Player movement
     if (key === "arrowright" || key === "d") x += 10;
     if (key === "arrowleft" || key === "a") x -= 10;
     if (key === "arrowup" || key === "w") y -= 10;
@@ -111,15 +115,13 @@ document.addEventListener("keydown", function(event) {
 
     updatePlayer();
 
-    // Obstacle collision
     if (touchesObstacle()) {
         x = oldX;
         y = oldY;
         updatePlayer();
-        message.textContent = "Careful! Avoid the obstacles!";
+        message.textContent = "Careful! Obstacle ahead!";
     }
 
-    // Pump hearth
     if (key === "e") {
         const distance = Math.sqrt(
             Math.pow(x - 220, 2) +
@@ -130,17 +132,14 @@ document.addEventListener("keydown", function(event) {
             temperature = Math.min(65, temperature + 10);
             tempDisplay.textContent = temperature;
 
-            if (temperature >= 65) {
-                message.textContent = "Hearth activated! Reach the exit!";
-            } else {
-                message.textContent = "Keep pumping the hearth!";
-            }
+            message.textContent = temperature >= 65
+                ? "Hearth activated! Reach the exit!"
+                : "Keep pumping the hearth!";
         } else {
             message.textContent = "Move closer to the hearth!";
         }
     }
 
-    // Exit check
     if (
         temperature >= 65 &&
         x >= 440 &&
@@ -150,24 +149,23 @@ document.addEventListener("keydown", function(event) {
         message.textContent =
             "🎉 Phase " + currentLevel + " Completed!";
 
-        if (currentLevel < 3) {
+        if (currentLevel < 4) {
             nextButton.hidden = false;
             nextButton.textContent =
                 "Unlock Phase " + (currentLevel + 1);
         } else {
             message.textContent =
-                "🏆 Congratulations! 3 Phases Completed!";
+                "🏆 Congratulations! 4 Phases Completed!";
         }
     }
 
-    // Restart
     if (key === "r") {
         resetLevel();
     }
 });
 
 function nextLevel() {
-    if (completed && currentLevel < 3) {
+    if (completed && currentLevel < 4) {
         currentLevel++;
         resetLevel();
     }
