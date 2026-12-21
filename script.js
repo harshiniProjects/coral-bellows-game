@@ -1,16 +1,18 @@
 
+const game = document.getElementById("game");
 const player = document.getElementById("player");
-const gameArea = document.getElementById("gameArea");
-const temperatureText = document.getElementById("temperature");
-const temperatureFill = document.getElementById("temperatureFill");
-const message = document.getElementById("message");
-const exit = document.getElementById("exit");
 const hearth = document.getElementById("hearth");
+const exit = document.getElementById("exit");
 
-let playerX = 30;
-let playerY = 180;
+const temperatureText = document.getElementById("temperature");
+const message = document.getElementById("message");
+const restartButton = document.getElementById("restart");
+
+let playerX = 50;
+let playerY = 330;
 let temperature = 20;
-let gameWon = false;
+let unlocked = false;
+let completed = false;
 
 const speed = 15;
 
@@ -19,100 +21,120 @@ function updatePlayer() {
     player.style.top = playerY + "px";
 }
 
-function movePlayer(event) {
-    if (gameWon) return;
+function nearElement(element, distance = 65) {
+    const playerRect = player.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
 
-    const key = event.key.toLowerCase();
+    const dx =
+        (playerRect.left + playerRect.width / 2) -
+        (elementRect.left + elementRect.width / 2);
 
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright",
-         "w", "a", "s", "d", "e", "r"].includes(key)) {
-        event.preventDefault();
+    const dy =
+        (playerRect.top + playerRect.height / 2) -
+        (elementRect.top + elementRect.height / 2);
+
+    return Math.sqrt(dx * dx + dy * dy) < distance;
+}
+
+function increaseTemperature() {
+    if (completed) return;
+
+    if (nearElement(hearth)) {
+        if (temperature < 65) {
+            temperature = Math.min(temperature + 10, 65);
+            temperatureText.textContent = temperature;
+            message.textContent = "Guardian's sacred fire activated! 🔥";
+        }
+
+        if (temperature >= 65) {
+            unlocked = true;
+            exit.classList.add("unlocked");
+            message.textContent = "The Abyssal Guardian has opened the exit! 🐉";
+        }
+    } else {
+        message.textContent = "Move closer to the guardian's hearth!";
+    }
+}
+
+function movePlayer(key) {
+    if (completed) return;
+
+    const gameWidth = game.clientWidth;
+    const gameHeight = game.clientHeight;
+
+    if (key === "arrowup" || key === "w") {
+        playerY -= speed;
     }
 
-    if (key === "arrowup" || key === "w") playerY -= speed;
-    if (key === "arrowdown" || key === "s") playerY += speed;
-    if (key === "arrowleft" || key === "a") playerX -= speed;
-    if (key === "arrowright" || key === "d") playerX += speed;
+    if (key === "arrowdown" || key === "s") {
+        playerY += speed;
+    }
 
-    if (key === "e") heatHearth();
-    if (key === "r") restartGame();
+    if (key === "arrowleft" || key === "a") {
+        playerX -= speed;
+    }
 
-    playerX = Math.max(0, Math.min(playerX, gameArea.clientWidth - player.offsetWidth));
-    playerY = Math.max(0, Math.min(playerY, gameArea.clientHeight - player.offsetHeight));
+    if (key === "arrowright" || key === "d") {
+        playerX += speed;
+    }
+
+    playerX = Math.max(
+        0,
+        Math.min(gameWidth - player.offsetWidth, playerX)
+    );
+
+    playerY = Math.max(
+        0,
+        Math.min(gameHeight - player.offsetHeight, playerY)
+    );
 
     updatePlayer();
     checkExit();
 }
 
-function heatHearth() {
-    const playerCenterX = playerX + player.offsetWidth / 2;
-    const playerCenterY = playerY + player.offsetHeight / 2;
-
-    const hearthCenterX = hearth.offsetLeft + hearth.offsetWidth / 2;
-    const hearthCenterY = hearth.offsetTop + hearth.offsetHeight / 2;
-
-    const distance = Math.hypot(
-        playerCenterX - hearthCenterX,
-        playerCenterY - hearthCenterY
-    );
-
-    if (distance < 85) {
-        temperature = Math.min(65, temperature + 10);
-
-        temperatureText.textContent =
-            "Temperature: " + temperature + "°C";
-
-        temperatureFill.style.width =
-            (temperature / 65 * 100) + "%";
-
-        if (temperature >= 65) {
+function checkExit() {
+    if (nearElement(exit, 55)) {
+        if (unlocked) {
+            completed = true;
             message.textContent =
-                "🔥 Volcanic Hearth activated! Find the exit!";
-            exit.style.opacity = "1";
+                "🎉 PHASE 19 COMPLETED! You earned the Guardian's blessing!";
         } else {
             message.textContent =
-                "The Volcanic Trench is getting warmer!";
+                "The exit is locked! Heat the hearth to 65°C.";
         }
-    } else {
-        message.textContent = "Move closer to the hearth!";
-    }
-}
-
-function checkExit() {
-    const playerRect = player.getBoundingClientRect();
-    const exitRect = exit.getBoundingClientRect();
-
-    const touching =
-        playerRect.left < exitRect.right &&
-        playerRect.right > exitRect.left &&
-        playerRect.top < exitRect.bottom &&
-        playerRect.bottom > exitRect.top;
-
-    if (touching && temperature >= 65) {
-        gameWon = true;
-        message.textContent =
-            "🎉 Phase 16 Completed! You survived the Volcanic Trench!";
-    } else if (touching) {
-        message.textContent =
-            "Heat the hearth to 65°C to unlock the exit!";
     }
 }
 
 function restartGame() {
-    playerX = 30;
-    playerY = 180;
+    playerX = 50;
+    playerY = 330;
     temperature = 20;
-    gameWon = false;
+    unlocked = false;
+    completed = false;
 
-    temperatureText.textContent = "Temperature: 20°C";
-    temperatureFill.style.width = "30.76%";
-    exit.style.opacity = "0.4";
-
-    message.textContent = "Explore the dangerous Volcanic Trench!";
+    temperatureText.textContent = temperature;
+    message.textContent = "Find the guardian's sacred hearth!";
+    exit.classList.remove("unlocked");
 
     updatePlayer();
 }
 
-document.addEventListener("keydown", movePlayer);
+document.addEventListener("keydown", function(event) {
+    const key = event.key.toLowerCase();
+
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+        event.preventDefault();
+    }
+
+    if (key === "e") {
+        increaseTemperature();
+    } else if (key === "r") {
+        restartGame();
+    } else {
+        movePlayer(key);
+    }
+});
+
+restartButton.addEventListener("click", restartGame);
 
 updatePlayer();
