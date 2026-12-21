@@ -1,5 +1,4 @@
 
-<<<<<<< HEAD
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -11,34 +10,153 @@ let mode = "home";
 let level = 1;
 let score = 0;
 let lives = 3;
-let timeLeft = 60;
-let timerCount = 0;
+let timeLeft = 90;
 let lastTime = 0;
+let timerCount = 0;
+let hitCooldown = 0;
+let animationTime = 0;
 let messageAction = null;
-let invulnerable = 0;
 
 const keys = {};
 
 const player = {
-    x: 55,
-    y: 475,
-    width: 42,
-    height: 48,
-    speed: 5,
-    velocityY: 0,
-    jumpPower: -13,
-    grounded: false
+    x: 70,
+    y: 280,
+    width: 38,
+    height: 42,
+    speed: 4,
+    facing: 1
 };
 
-let platforms = [];
-let coins = [];
+let pearls = [];
 let enemies = [];
+let fish = [];
+let bubbles = [];
+let coral = [];
+let particles = [];
+let turtles = [];
 let chest = {};
 
-function hideScreens() {
-    homeScreen.classList.add("hidden");
-    instructionsScreen.classList.add("hidden");
-    messageScreen.classList.add("hidden");
+const fishColors = [
+    "#ffad42", "#ff6b9d", "#72e6d0",
+    "#a88aff", "#ffe16b", "#55c7ff"
+];
+
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+function createLevel() {
+    player.x = 70;
+    player.y = 280;
+    hitCooldown = 0;
+    timerCount = 0;
+    timeLeft = 90;
+
+    particles = [];
+
+    if (level === 1) {
+        pearls = [
+            { x: 180, y: 130, collected: false },
+            { x: 350, y: 460, collected: false },
+            { x: 530, y: 170, collected: false },
+            { x: 720, y: 430, collected: false },
+            { x: 850, y: 170, collected: false }
+        ];
+
+        enemies = [
+            { x: 250, y: 260, speed: 2, direction: 1, size: 32, phase: 0 },
+            { x: 550, y: 380, speed: 2.5, direction: -1, size: 34, phase: 2 },
+            { x: 780, y: 280, speed: 1.8, direction: 1, size: 30, phase: 4 }
+        ];
+
+        chest = { x: 900, y: 500, size: 55 };
+
+        coral = [
+            { x: 90, y: 575, size: 55, phase: 0 },
+            { x: 250, y: 575, size: 45, phase: 1 },
+            { x: 480, y: 575, size: 65, phase: 2 },
+            { x: 700, y: 575, size: 50, phase: 3 },
+            { x: 850, y: 575, size: 60, phase: 4 }
+        ];
+
+    } else {
+        pearls = [
+            { x: 150, y: 120, collected: false },
+            { x: 330, y: 400, collected: false },
+            { x: 500, y: 120, collected: false },
+            { x: 680, y: 430, collected: false },
+            { x: 830, y: 150, collected: false },
+            { x: 900, y: 350, collected: false }
+        ];
+
+        enemies = [
+            { x: 200, y: 300, speed: 3, direction: 1, size: 35, phase: 1 },
+            { x: 450, y: 250, speed: 2.7, direction: -1, size: 34, phase: 3 },
+            { x: 700, y: 300, speed: 3, direction: 1, size: 38, phase: 2 },
+            { x: 850, y: 450, speed: 2, direction: -1, size: 32, phase: 5 }
+        ];
+
+        chest = { x: 900, y: 500, size: 55 };
+
+        coral = [
+            { x: 80, y: 575, size: 60, phase: 0 },
+            { x: 220, y: 575, size: 50, phase: 2 },
+            { x: 420, y: 575, size: 65, phase: 3 },
+            { x: 620, y: 575, size: 55, phase: 4 },
+            { x: 800, y: 575, size: 65, phase: 1 }
+        ];
+    }
+
+    createFish();
+    createTurtles();
+}
+
+function createBubbles() {
+    bubbles = [];
+
+    for (let i = 0; i < 55; i++) {
+        bubbles.push({
+            x: random(0, 1000),
+            y: random(0, 600),
+            radius: random(2, 7),
+            speed: random(0.4, 1.7),
+            sway: random(0, 6)
+        });
+    }
+}
+
+function createFish() {
+    fish = [];
+
+    for (let i = 0; i < 9; i++) {
+        fish.push({
+            x: random(0, 1000),
+            y: random(90, 480),
+            speed: random(0.5, 1.5),
+            size: random(22, 36),
+            direction: Math.random() > 0.5 ? 1 : -1,
+            color: fishColors[i % fishColors.length],
+            phase: random(0, 6)
+        });
+    }
+}
+
+function createTurtles() {
+    turtles = [
+        {
+            x: 400,
+            y: 200,
+            speed: 0.65,
+            phase: 0
+        },
+        {
+            x: 850,
+            y: 380,
+            speed: 0.4,
+            phase: 3
+        }
+    ];
 }
 
 function startGame() {
@@ -46,8 +164,14 @@ function startGame() {
     score = 0;
     lives = 3;
     hideScreens();
-    resetLevel();
+    createLevel();
     mode = "playing";
+}
+
+function hideScreens() {
+    homeScreen.classList.add("hidden");
+    instructionsScreen.classList.add("hidden");
+    messageScreen.classList.add("hidden");
 }
 
 function showInstructions() {
@@ -62,80 +186,48 @@ function backHome() {
     mode = "home";
 }
 
-function showMessage(title, description, actionText, action) {
+function showMessage(title, description, buttonText, action, emoji) {
     mode = "message";
 
     document.getElementById("messageTitle").textContent = title;
     document.getElementById("messageText").textContent = description;
-    document.getElementById("messageButton").textContent = actionText;
+    document.getElementById("messageButton").textContent = buttonText;
+    document.getElementById("messageEmoji").textContent = emoji;
 
     messageAction = action;
     messageScreen.classList.remove("hidden");
 }
 
 function handleMessageAction() {
-    if (messageAction) {
-        messageAction();
+    if (messageAction) messageAction();
+}
+
+function nextLevel() {
+    hideScreens();
+    level = 2;
+    createLevel();
+    mode = "playing";
+}
+
+function restartLevel() {
+    if (mode === "home" || mode === "instructions") return;
+
+    hideScreens();
+    createLevel();
+    mode = "playing";
+}
+
+function togglePause() {
+    if (mode === "playing") {
+        mode = "paused";
+        document.getElementById("pauseButton").textContent = "▶";
+    } else if (mode === "paused") {
+        mode = "playing";
+        document.getElementById("pauseButton").textContent = "Ⅱ";
     }
 }
 
-function resetLevel() {
-    timeLeft = 60;
-    timerCount = 0;
-    invulnerable = 0;
-
-    player.x = 55;
-    player.y = 475;
-    player.velocityY = 0;
-    player.grounded = false;
-
-    if (level === 1) {
-        platforms = [
-            { x: 0, y: 540, width: 1000, height: 60 },
-            { x: 180, y: 440, width: 150, height: 20 },
-            { x: 400, y: 350, width: 150, height: 20 },
-            { x: 650, y: 270, width: 150, height: 20 }
-        ];
-
-        coins = [
-            { x: 220, y: 400, collected: false },
-            { x: 450, y: 310, collected: false },
-            { x: 700, y: 230, collected: false }
-        ];
-
-        enemies = [
-            { x: 350, y: 505, width: 40, height: 35, speed: 2, direction: 1 },
-            { x: 600, y: 505, width: 40, height: 35, speed: 2, direction: -1 }
-        ];
-
-        chest = { x: 900, y: 480, width: 55, height: 55 };
-
-    } else {
-        platforms = [
-            { x: 0, y: 540, width: 1000, height: 60 },
-            { x: 150, y: 450, width: 130, height: 20 },
-            { x: 350, y: 370, width: 130, height: 20 },
-            { x: 550, y: 290, width: 130, height: 20 },
-            { x: 780, y: 400, width: 150, height: 20 }
-        ];
-
-        coins = [
-            { x: 190, y: 410, collected: false },
-            { x: 390, y: 330, collected: false },
-            { x: 590, y: 250, collected: false },
-            { x: 830, y: 360, collected: false }
-        ];
-
-        enemies = [
-            { x: 300, y: 505, width: 40, height: 35, speed: 3, direction: 1 },
-            { x: 650, y: 505, width: 40, height: 35, speed: 2, direction: -1 }
-        ];
-
-        chest = { x: 900, y: 480, width: 55, height: 55 };
-    }
-}
-
-function isColliding(a, b) {
+function collides(a, b) {
     return (
         a.x < b.x + b.width &&
         a.x + a.width > b.x &&
@@ -144,71 +236,90 @@ function isColliding(a, b) {
     );
 }
 
-function updatePlayer() {
-    if (keys.ArrowLeft || keys.a) {
-        player.x -= player.speed;
-    }
+// PARTICLE EFFECT
 
-    if (keys.ArrowRight || keys.d) {
-        player.x += player.speed;
-    }
+function createParticles(x, y, color = "#fff1a8") {
+    for (let i = 0; i < 18; i++) {
+        const angle = random(0, Math.PI * 2);
+        const speed = random(1, 4);
 
-    player.x = Math.max(
-        0,
-        Math.min(canvas.width - player.width, player.x)
-    );
-
-    const previousBottom = player.y + player.height;
-
-    player.velocityY += 0.6;
-    player.y += player.velocityY;
-
-    player.grounded = false;
-
-    platforms.forEach(platform => {
-        const currentBottom = player.y + player.height;
-
-        if (
-            player.x + player.width > platform.x &&
-            player.x < platform.x + platform.width &&
-            previousBottom <= platform.y &&
-            currentBottom >= platform.y &&
-            player.velocityY >= 0
-        ) {
-            player.y = platform.y - player.height;
-            player.velocityY = 0;
-            player.grounded = true;
-        }
-    });
-
-    if (player.y > canvas.height) {
-        hurtPlayer();
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            size: random(2, 5),
+            color
+        });
     }
 }
 
-function jump() {
-    if (mode === "playing" && player.grounded) {
-        player.velocityY = player.jumpPower;
-        player.grounded = false;
+function updateParticles() {
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.025;
+        p.vy += 0.02;
+    });
+
+    particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+    particles.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+}
+
+// PLAYER MOVEMENT
+
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.arrowleft || keys.a) dx--;
+    if (keys.arrowright || keys.d) dx++;
+    if (keys.arrowup || keys.w) dy--;
+    if (keys.arrowdown || keys.s) dy++;
+
+    if (dx && dy) {
+        dx *= 0.707;
+        dy *= 0.707;
     }
+
+    if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+
+    player.x += dx * player.speed;
+    player.y += dy * player.speed;
+
+    player.x = Math.max(8, Math.min(954, player.x));
+    player.y = Math.max(68, Math.min(525, player.y));
 }
 
 function hurtPlayer() {
-    if (invulnerable > 0) return;
-
     lives--;
-    invulnerable = 1000;
+    hitCooldown = 1600;
 
-    player.x = 55;
-    player.y = 475;
-    player.velocityY = 0;
+    createParticles(player.x + 19, player.y + 20, "#ff8ca5");
+
+    player.x = 70;
+    player.y = 280;
 
     if (lives <= 0) {
         showMessage(
             "Game Over!",
-            "Your ocean adventure has ended. Try again!",
-            "RESTART",
-            startGame
+            "Your underwater adventure has ended. Try again!",
+            "PLAY AGAIN",
+            startGame,
+            "💙"
         );
     }
 }
@@ -216,99 +327,622 @@ function hurtPlayer() {
 function updateEnemies(deltaTime) {
     enemies.forEach(enemy => {
         enemy.x += enemy.speed * enemy.direction;
+        enemy.y += Math.sin(animationTime / 400 + enemy.phase) * 0.45;
 
-        if (
-            enemy.x < 0 ||
-            enemy.x + enemy.width > canvas.width
-        ) {
+        if (enemy.x < 20 || enemy.x > 930) {
             enemy.direction *= -1;
         }
 
-        if (isColliding(player, enemy)) {
+        const enemyBox = {
+            x: enemy.x,
+            y: enemy.y,
+            width: enemy.size,
+            height: enemy.size
+        };
+
+        if (collides(player, enemyBox) && hitCooldown <= 0) {
             hurtPlayer();
         }
     });
 }
 
-function updateCoins() {
-    coins.forEach(coin => {
-        if (!coin.collected) {
-            const coinBox = {
-                x: coin.x,
-                y: coin.y,
-                width: 25,
-                height: 25
-            };
+function updatePearls() {
+    pearls.forEach(pearl => {
+        if (pearl.collected) return;
 
-            if (isColliding(player, coinBox)) {
-                coin.collected = true;
-                score += 10;
-            }
+        const box = {
+            x: pearl.x - 13,
+            y: pearl.y - 13,
+            width: 26,
+            height: 26
+        };
+
+        if (collides(player, box)) {
+            pearl.collected = true;
+            score += 10;
+            createParticles(pearl.x, pearl.y, "#ffe88b");
         }
     });
 }
 
 function checkChest() {
-    if (isColliding(player, chest)) {
-        if (level === 1) {
-            showMessage(
-                "Level 1 Completed!",
-                "Wonderful! Now explore the Deep Coral Reef.",
-                "NEXT LEVEL",
-                nextLevel
-            );
-        } else {
-            showMessage(
-                "Congratulations!",
-                "You completed Coral Ocean Adventure!",
-                "PLAY AGAIN",
-                startGame
-            );
-        }
-    }
-}
+    const box = {
+        x: chest.x,
+        y: chest.y,
+        width: chest.size,
+        height: chest.size
+    };
 
-function nextLevel() {
-    hideScreens();
-    level = 2;
-    resetLevel();
-    mode = "playing";
+    if (!collides(player, box)) return;
+
+    const remaining = pearls.filter(p => !p.collected).length;
+
+    if (remaining > 0) return;
+
+    createParticles(chest.x + 25, chest.y + 20, "#ffe36b");
+
+    if (level === 1) {
+        showMessage(
+            "Level 1 Completed!",
+            "Amazing! You found the ship treasure. Get ready for the Deep Coral Reef!",
+            "NEXT LEVEL",
+            nextLevel,
+            "🏆"
+        );
+    } else {
+        showMessage(
+            "Ocean Champion!",
+            "Wonderful! You completed both ocean levels and found every treasure!",
+            "PLAY AGAIN",
+            startGame,
+            "🏆"
+        );
+    }
 }
 
 function updateTimer(deltaTime) {
     timerCount += deltaTime;
 
     if (timerCount >= 1000) {
-        timeLeft--;
-        timerCount -= 1000;
+        timeLeft -= Math.floor(timerCount / 1000);
+        timerCount %= 1000;
     }
 
     if (timeLeft <= 0) {
+        timeLeft = 0;
+
         showMessage(
-            "Time Up!",
-            "You ran out of time. Try the adventure again!",
+            "Time's Up!",
+            "Your adventure time is over. Try again!",
             "RESTART",
-            startGame
+            startGame,
+            "⏰"
         );
     }
 }
 
+// ANIMATION UPDATES
+
+function updateAnimations(deltaTime) {
+    animationTime += deltaTime;
+
+    bubbles.forEach(bubble => {
+        bubble.y -= bubble.speed;
+        bubble.x += Math.sin(animationTime / 800 + bubble.sway) * 0.35;
+
+        if (bubble.y < -10) {
+            bubble.y = 610;
+            bubble.x = random(0, 1000);
+        }
+    });
+
+    fish.forEach(f => {
+        f.x += f.speed * f.direction;
+
+        if (f.x > 1050) f.x = -50;
+        if (f.x < -50) f.x = 1050;
+    });
+
+    turtles.forEach(turtle => {
+        turtle.x += turtle.speed;
+        turtle.y += Math.sin(animationTime / 700 + turtle.phase) * 0.35;
+
+        if (turtle.x > 1100) turtle.x = -100;
+    });
+
+    updateParticles();
+}
+
+// BACKGROUND
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 600);
+
+    if (level === 1) {
+        gradient.addColorStop(0, "#078db9");
+        gradient.addColorStop(0.5, "#05628d");
+        gradient.addColorStop(1, "#00233f");
+    } else {
+        gradient.addColorStop(0, "#145eaa");
+        gradient.addColorStop(0.5, "#073e79");
+        gradient.addColorStop(1, "#081a46");
+    }
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1000, 600);
+
+    // Animated sun rays
+    ctx.save();
+    ctx.globalAlpha = 0.09;
+    ctx.fillStyle = "#d9ffff";
+
+    for (let i = 0; i < 7; i++) {
+        const sway = Math.sin(animationTime / 1800 + i) * 35;
+
+        ctx.beginPath();
+        ctx.moveTo(i * 160 + sway, 0);
+        ctx.lineTo(i * 160 + 65 + sway, 0);
+        ctx.lineTo(i * 160 + 180, 600);
+        ctx.lineTo(i * 160 + 70, 600);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Distant underwater hills
+    ctx.fillStyle = level === 1 ? "#07516d" : "#172c66";
+
+    ctx.beginPath();
+    ctx.moveTo(0, 520);
+
+    for (let x = 0; x <= 1000; x += 30) {
+        ctx.lineTo(
+            x,
+            520 + Math.sin(x / 100 + animationTime / 3000) * 15
+        );
+    }
+
+    ctx.lineTo(1000, 600);
+    ctx.lineTo(0, 600);
+    ctx.fill();
+}
+
+function drawBubbles() {
+    bubbles.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+
+        ctx.fillStyle = "rgba(170,245,255,0.12)";
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(220,255,255,0.55)";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(
+            b.x - b.radius / 3,
+            b.y - b.radius / 3,
+            Math.max(1, b.radius / 4),
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fillStyle = "#ffffffaa";
+        ctx.fill();
+    });
+}
+
+// FISH ANIMATION
+
+function drawFish(f) {
+    const bob = Math.sin(animationTime / 250 + f.phase) * 4;
+
+    ctx.save();
+    ctx.translate(f.x, f.y + bob);
+
+    if (f.direction < 0) {
+        ctx.scale(-1, 1);
+    }
+
+    // Tail
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    ctx.moveTo(-f.size / 2, 0);
+    ctx.lineTo(-f.size, -f.size / 3);
+    ctx.lineTo(-f.size, f.size / 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(0, 0, f.size / 2, f.size / 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fin
+    ctx.beginPath();
+    ctx.moveTo(-5, -5);
+    ctx.lineTo(0, -f.size / 2);
+    ctx.lineTo(10, -5);
+    ctx.fillStyle = "#ffffff99";
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(f.size / 4, -3, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#13283d";
+    ctx.beginPath();
+    ctx.arc(f.size / 4 + 1, -3, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// TURTLE ANIMATION
+
+function drawTurtle(t) {
+    const bob = Math.sin(animationTime / 450 + t.phase) * 5;
+
+    ctx.save();
+    ctx.translate(t.x, t.y + bob);
+
+    // Flippers
+    ctx.fillStyle = "#61c99b";
+
+    ctx.beginPath();
+    ctx.ellipse(-13, -10, 17, 7, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(-13, 13, 17, 7, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shell
+    ctx.fillStyle = "#287e5b";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#b6e5a1";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Shell pattern
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(0, -10);
+    ctx.lineTo(11, 0);
+    ctx.lineTo(0, 10);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#72d6a4";
+    ctx.beginPath();
+    ctx.arc(23, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#123c34";
+    ctx.beginPath();
+    ctx.arc(26, -3, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// CORAL ANIMATION
+
+function drawCoral() {
+    coral.forEach((item, index) => {
+        const sway = Math.sin(animationTime / 500 + item.phase) * 7;
+
+        const colors = [
+            "#ff797e", "#ffb45c", "#db76df",
+            "#ff6fa9", "#71e5ca"
+        ];
+
+        ctx.strokeStyle = colors[index % colors.length];
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+
+        ctx.moveTo(item.x, item.y);
+        ctx.quadraticCurveTo(
+            item.x - 15 + sway,
+            item.y - item.size / 2,
+            item.x - 10 + sway,
+            item.y - item.size
+        );
+
+        ctx.moveTo(item.x, item.y);
+        ctx.quadraticCurveTo(
+            item.x + 15 + sway,
+            item.y - item.size / 2,
+            item.x + 22 + sway,
+            item.y - item.size * 0.8
+        );
+
+        ctx.moveTo(item.x, item.y);
+        ctx.lineTo(item.x + sway, item.y - item.size * 0.75);
+
+        ctx.stroke();
+    });
+
+    ctx.fillStyle = "#153e56";
+    ctx.fillRect(0, 575, 1000, 25);
+}
+
+// GLOWING PEARLS
+
+function drawPearls() {
+    pearls.forEach(pearl => {
+        if (pearl.collected) return;
+
+        const pulse = 1 + Math.sin(animationTime / 180 + pearl.x) * 0.12;
+        const float = Math.sin(animationTime / 450 + pearl.y) * 5;
+
+        ctx.save();
+        ctx.translate(pearl.x, pearl.y + float);
+        ctx.scale(pulse, pulse);
+
+        // Outer glow
+        const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+        glow.addColorStop(0, "#fff8d9aa");
+        glow.addColorStop(1, "#ffe16b00");
+
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pearl
+        const pearlGradient = ctx.createRadialGradient(-5, -6, 2, 0, 0, 15);
+        pearlGradient.addColorStop(0, "#ffffff");
+        pearlGradient.addColorStop(0.55, "#fff3cf");
+        pearlGradient.addColorStop(1, "#e4a9e5");
+
+        ctx.fillStyle = pearlGradient;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-4, -5, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+// JELLYFISH ENEMIES
+
+function drawEnemy(enemy) {
+    const bob = Math.sin(animationTime / 200 + enemy.phase) * 8;
+    const x = enemy.x;
+    const y = enemy.y + bob;
+    const size = enemy.size;
+
+    ctx.save();
+
+    ctx.shadowColor = "#ff9bfa";
+    ctx.shadowBlur = 14;
+
+    ctx.fillStyle = level === 1 ? "#f16bb4" : "#b78cff";
+
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size / 2, Math.PI, 0);
+    ctx.lineTo(x + size, y + size);
+    ctx.quadraticCurveTo(
+        x + size * 0.8,
+        y + size * 0.8,
+        x + size * 0.66,
+        y + size
+    );
+    ctx.quadraticCurveTo(
+        x + size * 0.5,
+        y + size * 0.8,
+        x + size * 0.33,
+        y + size
+    );
+    ctx.quadraticCurveTo(
+        x + size * 0.15,
+        y + size * 0.8,
+        x,
+        y + size
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#33204b";
+    ctx.beginPath();
+    ctx.arc(x + size * 0.35, y + size * 0.45, 2.5, 0, Math.PI * 2);
+    ctx.arc(x + size * 0.68, y + size * 0.45, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawEnemies() {
+    enemies.forEach(drawEnemy);
+}
+
+// TREASURE CHEST
+
+function drawChest() {
+    const remaining = pearls.filter(p => !p.collected).length;
+    const unlocked = remaining === 0;
+    const glow = 8 + Math.sin(animationTime / 200) * 5;
+
+    ctx.save();
+
+    if (unlocked) {
+        ctx.shadowColor = "#ffe36b";
+        ctx.shadowBlur = glow * 2;
+    }
+
+    // Chest base
+    ctx.fillStyle = "#a85e23";
+    ctx.fillRect(chest.x, chest.y + 15, chest.size, 40);
+
+    ctx.fillStyle = "#e7a72f";
+    ctx.fillRect(chest.x, chest.y + 9, chest.size, 15);
+
+    ctx.fillStyle = "#f7cf54";
+    ctx.fillRect(chest.x + 22, chest.y + 24, 12, 17);
+
+    ctx.fillStyle = "#fff0a5";
+    ctx.fillRect(chest.x + 25, chest.y + 28, 5, 5);
+
+    ctx.restore();
+
+    ctx.fillStyle = unlocked ? "#fff1a2" : "#ffffff";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+        unlocked ? "OPEN!" : "LOCKED",
+        chest.x + 27,
+        chest.y - 9
+    );
+
+    ctx.textAlign = "left";
+
+    if (unlocked) {
+        for (let i = 0; i < 4; i++) {
+            const angle = animationTime / 300 + i * Math.PI / 2;
+
+            const sx = chest.x + 27 + Math.cos(angle) * 37;
+            const sy = chest.y + 28 + Math.sin(angle) * 30;
+
+            ctx.fillStyle = "#ffe36b";
+            ctx.font = "17px Arial";
+            ctx.fillText("✦", sx, sy);
+        }
+    }
+}
+
+// PLAYER - DIVING CHARACTER
+
+function drawPlayer() {
+    const swim = Math.sin(animationTime / 120) * 3;
+
+    ctx.save();
+
+    if (hitCooldown > 0 && Math.floor(hitCooldown / 100) % 2 === 0) {
+        ctx.globalAlpha = 0.4;
+    }
+
+    ctx.translate(player.x + 19, player.y + 20);
+    ctx.scale(player.facing, 1);
+    ctx.translate(-19, -20);
+
+    // Oxygen tank
+    ctx.fillStyle = "#f8cf55";
+    ctx.fillRect(30, 7 + swim, 9, 25);
+
+    // Body
+    ctx.fillStyle = "#ff9e42";
+    ctx.beginPath();
+    ctx.roundRect(7, 18 + swim, 25, 19, 7);
+    ctx.fill();
+
+    // Helmet
+    ctx.fillStyle = "#ffe0aa";
+    ctx.beginPath();
+    ctx.arc(19, 13 + swim, 17, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glass
+    ctx.fillStyle = "#77e5f1";
+    ctx.beginPath();
+    ctx.arc(19, 13 + swim, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Face
+    ctx.fillStyle = "#17405a";
+    ctx.beginPath();
+    ctx.arc(15, 12 + swim, 2, 0, Math.PI * 2);
+    ctx.arc(23, 12 + swim, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fins
+    ctx.fillStyle = "#f4d66a";
+
+    ctx.beginPath();
+    ctx.moveTo(11, 35 + swim);
+    ctx.lineTo(4, 42 + swim);
+    ctx.lineTo(17, 40 + swim);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(24, 35 + swim);
+    ctx.lineTo(31, 42 + swim);
+    ctx.lineTo(20, 40 + swim);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// HUD
+
+function drawHUD() {
+    ctx.fillStyle = "rgba(0,20,50,0.75)";
+    ctx.beginPath();
+    ctx.roundRect(12, 12, 575, 48, 14);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 19px Arial";
+
+    const remaining = pearls.filter(p => !p.collected).length;
+
+    ctx.fillText("⭐ " + score, 28, 43);
+    ctx.fillText("❤️ " + lives, 150, 43);
+    ctx.fillText("⏱ " + timeLeft, 265, 43);
+    ctx.fillText("LEVEL " + level, 390, 43);
+    ctx.fillText("💎 " + remaining, 490, 43);
+}
+
+function drawPause() {
+    ctx.fillStyle = "rgba(0,15,35,0.7)";
+    ctx.fillRect(0, 0, 1000, 600);
+
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.font = "bold 55px Arial";
+    ctx.fillText("PAUSED", 500, 280);
+
+    ctx.font = "20px Arial";
+    ctx.fillText("Press play to continue", 500, 325);
+
+    ctx.textAlign = "left";
+}
+
 function update(deltaTime) {
+    updateAnimations(deltaTime);
+
     if (mode !== "playing") return;
 
-    if (invulnerable > 0) {
-        invulnerable -= deltaTime;
+    if (hitCooldown > 0) {
+        hitCooldown -= deltaTime;
     }
 
     updatePlayer();
-
-    if (mode !== "playing") return;
-
     updateEnemies(deltaTime);
-    updateCoins();
 
     if (mode !== "playing") return;
 
+    updatePearls();
     checkChest();
 
     if (mode !== "playing") return;
@@ -316,169 +950,31 @@ function update(deltaTime) {
     updateTimer(deltaTime);
 }
 
-function drawBackground() {
-    const gradient = ctx.createLinearGradient(
-        0, 0, 0, canvas.height
-    );
-
-    gradient.addColorStop(0, "#0477a8");
-    gradient.addColorStop(1, "#001e40");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    for (let i = 0; i < 30; i++) {
-        const x = (i * 97) % canvas.width;
-        const y = (i * 53) % canvas.height;
-
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,0.25)";
-        ctx.fill();
-    }
-}
-
-function drawPlatforms() {
-    platforms.forEach(platform => {
-        ctx.fillStyle = "#8b5a2b";
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.width,
-            platform.height
-        );
-
-        ctx.fillStyle = "#35c76f";
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.width,
-            7
-        );
-    });
-}
-
-function drawCoins() {
-    coins.forEach(coin => {
-        if (!coin.collected) {
-            ctx.beginPath();
-
-            ctx.arc(
-                coin.x + 12,
-                coin.y + 12,
-                12,
-                0,
-                Math.PI * 2
-            );
-
-            ctx.fillStyle = "#ffd700";
-            ctx.fill();
-
-            ctx.strokeStyle = "#fff2a0";
-            ctx.stroke();
-        }
-    });
-}
-
-function drawEnemies() {
-    enemies.forEach(enemy => {
-        ctx.fillStyle = "#ff5555";
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-            enemy.x + 20,
-            enemy.y + 18,
-            22,
-            16,
-            0,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-        ctx.fillStyle = "white";
-        ctx.fillRect(enemy.x + 10, enemy.y + 10, 7, 7);
-        ctx.fillRect(enemy.x + 25, enemy.y + 10, 7, 7);
-    });
-}
-
-function drawChest() {
-    ctx.fillStyle = "#9b5a18";
-    ctx.fillRect(
-        chest.x,
-        chest.y + 15,
-        chest.width,
-        40
-    );
-
-    ctx.fillStyle = "#e8b323";
-    ctx.fillRect(
-        chest.x,
-        chest.y + 10,
-        chest.width,
-        12
-    );
-
-    ctx.fillStyle = "#ffe45c";
-    ctx.fillRect(
-        chest.x + 23,
-        chest.y + 25,
-        10,
-        15
-    );
-}
-
-function drawPlayer() {
-    if (invulnerable > 0 && Math.floor(invulnerable / 100) % 2 === 0) {
-        return;
-    }
-
-    // Face
-    ctx.fillStyle = "#ffcc99";
-    ctx.fillRect(
-        player.x + 8,
-        player.y,
-        27,
-        25
-    );
-
-    // Body
-    ctx.fillStyle = "#1565c0";
-    ctx.fillRect(
-        player.x + 5,
-        player.y + 25,
-        32,
-        23
-    );
-
-    // Eyes
-    ctx.fillStyle = "#222";
-    ctx.fillRect(player.x + 13, player.y + 9, 4, 4);
-    ctx.fillRect(player.x + 27, player.y + 9, 4, 4);
-}
-
-function drawHUD() {
-    ctx.fillStyle = "white";
-    ctx.font = "bold 22px Arial";
-
-    ctx.fillText("Score: " + score, 20, 35);
-    ctx.fillText("Lives: " + lives, 200, 35);
-    ctx.fillText("Time: " + timeLeft, 350, 35);
-    ctx.fillText("Level: " + level, 500, 35);
-}
-
 function draw() {
     drawBackground();
+    drawBubbles();
 
-    if (mode === "playing" || mode === "message") {
-        drawPlatforms();
-        drawCoins();
+    // Background sea life
+    fish.forEach(drawFish);
+    turtles.forEach(drawTurtle);
+
+    drawCoral();
+
+    if (
+        mode === "playing" ||
+        mode === "paused" ||
+        mode === "message"
+    ) {
+        drawPearls();
         drawEnemies();
         drawChest();
         drawPlayer();
+        drawParticles();
         drawHUD();
+    }
+
+    if (mode === "paused") {
+        drawPause();
     }
 }
 
@@ -500,24 +996,17 @@ function gameLoop(timestamp) {
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
 
-    if (
-        ["arrowleft", "arrowright", "arrowup", " "].includes(key)
-    ) {
+    if ([
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        " "
+    ].includes(key)) {
         event.preventDefault();
     }
 
     keys[key] = true;
-
-    if (
-        (key === " " || key === "arrowup" || key === "w") &&
-        !event.repeat
-    ) {
-        jump();
-    }
-
-    if (key === "r" && mode === "playing") {
-        resetLevel();
-    }
 });
 
 document.addEventListener("keyup", event => {
@@ -525,810 +1014,31 @@ document.addEventListener("keyup", event => {
 });
 
 window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    Object.keys(keys).forEach(key => keys[key] = false);
 });
 
 // MOBILE CONTROLS
 
-function moveLeft() {
-    keys.arrowleft = true;
-}
+document.querySelectorAll(".dpad button").forEach(button => {
+    const key = button.dataset.key.toLowerCase();
 
-function moveRight() {
-    keys.arrowright = true;
-}
+    button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        keys[key] = true;
+    });
 
-function stopMove() {
-    keys.arrowleft = false;
-    keys.arrowright = false;
-}
+    function release() {
+        keys[key] = false;
+    }
 
-// START GAME LOOP
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+});
 
-resetLevel();
+// INITIALIZE
+
+createBubbles();
+createLevel();
 requestAnimationFrame(gameLoop);
-=======
-(() => {
-  "use strict";
-
-  const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
-
-  const W = canvas.width;
-  const H = canvas.height;
-
-  const screens = {
-    home: document.getElementById("homeScreen"),
-    help: document.getElementById("instructionsScreen"),
-    message: document.getElementById("messageScreen")
-  };
-
-  const messageTitle = document.getElementById("messageTitle");
-  const messageText = document.getElementById("messageText");
-  const messageEyebrow = document.getElementById("messageEyebrow");
-  const messageBtn = document.getElementById("messageBtn");
-
-  let mode = "home";
-  let level = 1;
-  let score = 0;
-  let lives = 3;
-
-  let keys = {};
-  let lastTime = 0;
-  let worldTime = 0;
-
-  let player;
-  let platforms;
-  let coins;
-  let enemies;
-  let chest;
-  let particles;
-
-  // TWO GAME LEVELS
-  const levels = {
-    1: {
-      name: "Sunken Ship",
-      bg1: "#28b6c4",
-      bg2: "#06456c",
-
-      platforms: [
-        [0,540,1000,60],
-        [120,445,180,22],
-        [380,365,170,22],
-        [650,455,190,22],
-        [820,310,150,22],
-        [30,270,140,22]
-      ],
-
-      coins: [
-        [180,405],[235,405],
-        [425,325],[485,325],
-        [700,415],[760,415],
-        [875,270],[930,270],
-        [80,230]
-      ],
-
-      enemies: [
-        [330,500,1.2],
-        [590,500,-1.1],
-        [770,420,1.25]
-      ],
-
-      chest: [900,245]
-    },
-
-    2: {
-      name: "Deep Coral Reef",
-      bg1: "#1687b6",
-      bg2: "#061e54",
-
-      platforms: [
-        [0,540,1000,60],
-        [70,440,150,22],
-        [300,350,170,22],
-        [540,440,160,22],
-        [760,340,190,22],
-        [390,235,150,22],
-        [60,270,120,22]
-      ],
-
-      coins: [
-        [115,400],[170,400],
-        [345,310],[405,310],
-        [585,400],[645,400],
-        [810,300],[870,300],
-        [440,195],[95,230]
-      ],
-
-      enemies: [
-        [250,500,1.5],
-        [500,405,-1.4],
-        [720,500,1.5],
-        [610,205,-1.1]
-      ],
-
-      chest: [870,275]
-    }
-  };
-
-  // SCREEN CONTROL
-  function showScreen(which) {
-    Object.values(screens).forEach(screen => {
-      screen.classList.add("hidden");
-    });
-
-    if (which) {
-      screens[which].classList.remove("hidden");
-    }
-  }
-
-  // RESET LEVEL
-  function resetLevel() {
-    const data = levels[level];
-
-    platforms = data.platforms.map(p => ({
-      x: p[0],
-      y: p[1],
-      w: p[2],
-      h: p[3]
-    }));
-
-    coins = data.coins.map(c => ({
-      x: c[0],
-      y: c[1],
-      taken: false,
-      phase: Math.random() * 6
-    }));
-
-    enemies = data.enemies.map(e => ({
-      x: e[0],
-      y: e[1],
-      vx: e[2],
-      start: e[0],
-      range: 75,
-      alive: true
-    }));
-
-    chest = {
-      x: data.chest[0],
-      y: data.chest[1],
-      w: 62,
-      h: 48
-    };
-
-    particles = [];
-
-    player = {
-      x: 55,
-      y: 475,
-      w: 34,
-      h: 48,
-      vx: 0,
-      vy: 0,
-      onGround: false,
-      invuln: 0
-    };
-  }
-
-  // START GAME
-  function startGame() {
-    level = 1;
-    score = 0;
-    lives = 3;
-
-    resetLevel();
-
-    mode = "playing";
-    showScreen(null);
-  }
-
-  // MESSAGE SCREEN
-  function showMessage(title, text, button, eyebrow = "LEVEL COMPLETE") {
-    mode = "message";
-
-    messageTitle.textContent = title;
-    messageText.textContent = text;
-    messageBtn.textContent = button;
-    messageEyebrow.textContent = eyebrow;
-
-    showScreen("message");
-  }
-
-  // BUTTON EVENTS
-  document.getElementById("startBtn").onclick = startGame;
-
-  document.getElementById("playFromHelpBtn").onclick = startGame;
-
-  document.getElementById("instructionsBtn").onclick = () => {
-    showScreen("help");
-  };
-
-  document.getElementById("backBtn").onclick = () => {
-    showScreen("home");
-  };
-
-  document.getElementById("homeBtn").onclick = () => {
-    mode = "home";
-    showScreen("home");
-  };
-
-  messageBtn.onclick = () => {
-    if (mode !== "message") return;
-
-    if (level === 1 && messageBtn.dataset.action === "level2") {
-      level = 2;
-      resetLevel();
-      mode = "playing";
-      showScreen(null);
-    }
-    else if (messageBtn.dataset.action === "restart") {
-      startGame();
-    }
-    else {
-      mode = "home";
-      showScreen("home");
-    }
-  };
-
-  // MOBILE BUTTONS
-  function bindTouch(id, key) {
-    const el = document.getElementById(id);
-
-    const down = e => {
-      e.preventDefault();
-      keys[key] = true;
-    };
-
-    const up = e => {
-      e.preventDefault();
-      keys[key] = false;
-    };
-
-    el.addEventListener("pointerdown", down);
-
-    ["pointerup", "pointerleave", "pointercancel"].forEach(event => {
-      el.addEventListener(event, up);
-    });
-  }
-
-  bindTouch("leftTouch", "ArrowLeft");
-  bindTouch("rightTouch", "ArrowRight");
-  bindTouch("jumpTouch", "Space");
-
-  // KEYBOARD CONTROLS
-  window.addEventListener("keydown", e => {
-    if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(e.code)) {
-      e.preventDefault();
-    }
-
-    keys[e.code] = true;
-
-    if (e.code === "KeyR" && mode === "playing") {
-      resetLevel();
-    }
-  });
-
-  window.addEventListener("keyup", e => {
-    keys[e.code] = false;
-  });
-
-  // COLLISION CHECK
-  function rectHit(a, b) {
-    return (
-      a.x < b.x + b.w &&
-      a.x + a.w > b.x &&
-      a.y < b.y + b.h &&
-      a.y + a.h > b.y
-    );
-  }
-
-  // PARTICLE EFFECT
-  function burst(x, y, color) {
-    for (let i = 0; i < 10; i++) {
-      particles.push({
-        x,
-        y,
-        vx: (Math.random() - 0.5) * 3,
-        vy: (Math.random() - 0.5) * 3,
-        life: 30,
-        color
-      });
-    }
-  }
-
-  // GAME UPDATE
-  function update(dt) {
-    if (mode !== "playing") return;
-
-    worldTime += dt;
-
-    const left = keys.ArrowLeft || keys.KeyA;
-    const right = keys.ArrowRight || keys.KeyD;
-
-    const jump =
-      keys.ArrowUp ||
-      keys.KeyW ||
-      keys.Space;
-
-    // PLAYER MOVEMENT
-    player.vx = (right ? 3.4 : 0) - (left ? 3.4 : 0);
-
-    player.x += player.vx * dt * 60;
-
-    player.x = Math.max(
-      0,
-      Math.min(W - player.w, player.x)
-    );
-
-    // JUMP
-    if (jump && player.onGround) {
-      player.vy = -10.5;
-      player.onGround = false;
-    }
-
-    player.vy += 0.42 * dt * 60;
-    player.y += player.vy * dt * 60;
-
-    player.onGround = false;
-
-    // PLATFORM COLLISION
-    for (const p of platforms) {
-      if (
-        player.vy >= 0 &&
-        player.x + player.w > p.x &&
-        player.x < p.x + p.w &&
-        player.y + player.h >= p.y &&
-        player.y + player.h - player.vy * dt * 60 <= p.y + 8
-      ) {
-        player.y = p.y - player.h;
-        player.vy = 0;
-        player.onGround = true;
-      }
-    }
-
-    if (player.y > H + 30) {
-      hurtPlayer();
-    }
-
-    // COLLECT COINS
-    for (const c of coins) {
-      if (
-        !c.taken &&
-        rectHit(player, {
-          x: c.x - 12,
-          y: c.y - 12,
-          w: 24,
-          h: 24
-        })
-      ) {
-        c.taken = true;
-        score += 10;
-        burst(c.x, c.y, "#ffe06a");
-      }
-    }
-
-    // ENEMY MOVEMENT AND COLLISION
-    for (const en of enemies) {
-      if (!en.alive) continue;
-
-      en.x += en.vx * dt * 60;
-
-      if (Math.abs(en.x - en.start) > en.range) {
-        en.vx *= -1;
-      }
-
-      if (
-        rectHit(player, {
-          x: en.x - 20,
-          y: en.y - 16,
-          w: 40,
-          h: 32
-        }) &&
-        player.invuln <= 0
-      ) {
-        if (player.vy > 1 && player.y + player.h < en.y + 8) {
-          en.alive = false;
-          player.vy = -7;
-          score += 20;
-          burst(en.x, en.y, "#ffbd70");
-        } else {
-          hurtPlayer();
-        }
-      }
-    }
-
-    if (player.invuln > 0) {
-      player.invuln -= dt * 60;
-    }
-
-    // TREASURE CHEST COLLISION
-    if (rectHit(player, chest)) {
-      if (level === 1) {
-        showMessage(
-          "Level 1 Complete!",
-          `You found the Sunken Ship treasure! Score: ${score}`,
-          "LEVEL 2",
-          "TREASURE FOUND"
-        );
-
-        messageBtn.dataset.action = "level2";
-      }
-      else {
-        showMessage(
-          "You Saved the Ocean!",
-          `Both levels completed! Final score: ${score}`,
-          "PLAY AGAIN",
-          "GAME COMPLETE"
-        );
-
-        messageBtn.dataset.action = "restart";
-      }
-    }
-
-    particles = particles.filter(p => p.life > 0);
-
-    particles.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life--;
-    });
-  }
-
-  // PLAYER DAMAGE
-  function hurtPlayer() {
-    if (player.invuln > 0) return;
-
-    lives--;
-
-    player.invuln = 90;
-    player.x = 45;
-    player.y = 470;
-    player.vy = 0;
-
-    burst(player.x, player.y, "#ff8b82");
-
-    if (lives <= 0) {
-      showMessage(
-        "Dive Over!",
-        `You collected ${score} points. Try again and reach the treasure!`,
-        "TRY AGAIN",
-        "GAME OVER"
-      );
-
-      messageBtn.dataset.action = "restart";
-    }
-  }
-
-  // DRAW ROUNDED SHAPES
-  function rounded(x, y, w, h, r, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fill();
-  }
-
-  // UNDERWATER BACKGROUND
-  function drawBackground() {
-    const d = levels[level];
-
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-
-    grad.addColorStop(0, d.bg1);
-    grad.addColorStop(1, d.bg2);
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    // SUN RAYS
-    ctx.save();
-
-    ctx.globalAlpha = 0.12;
-    ctx.fillStyle = "#d8ffff";
-
-    for (let i = 0; i < 7; i++) {
-      ctx.beginPath();
-      ctx.moveTo(90 + i * 150, 0);
-      ctx.lineTo(20 + i * 150, 420);
-      ctx.lineTo(160 + i * 150, 420);
-      ctx.fill();
-    }
-
-    ctx.restore();
-
-    // SEAWEED
-    for (let i = 0; i < 13; i++) {
-      const x = i * 88 + 20;
-      const base = 540;
-
-      ctx.strokeStyle = i % 2 ? "#1b9d83" : "#56bd8e";
-      ctx.lineWidth = 8;
-      ctx.lineCap = "round";
-
-      ctx.beginPath();
-      ctx.moveTo(x, base);
-
-      ctx.quadraticCurveTo(
-        x - 25,
-        base - 55,
-        x + Math.sin(worldTime + i) * 18,
-        base - 105
-      );
-
-      ctx.stroke();
-    }
-
-    // BUBBLES
-    for (let i = 0; i < 24; i++) {
-      const x = (i * 71 + Math.sin(worldTime * 0.5 + i) * 18) % W;
-      const y = (i * 47 + worldTime * 22) % H;
-
-      ctx.strokeStyle = "#c5ffff88";
-      ctx.lineWidth = 2;
-
-      ctx.beginPath();
-      ctx.arc(x, y, 3 + (i % 4), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // SAND
-    ctx.fillStyle = "#d5d39a";
-    ctx.fillRect(0, 560, W, 40);
-  }
-
-  // PLATFORMS
-  function drawPlatforms() {
-    for (const p of platforms) {
-      rounded(p.x, p.y, p.w, p.h, 8, "#6bbd9c");
-
-      ctx.fillStyle = "#b7e8b8";
-      ctx.fillRect(p.x, p.y, p.w, 7);
-
-      ctx.fillStyle = "#397d78";
-      ctx.fillRect(p.x + 8, p.y + 10, p.w - 16, 5);
-    }
-  }
-
-  // COINS
-  function drawCoin(c) {
-    if (c.taken) return;
-
-    const bob = Math.sin(worldTime * 4 + c.phase) * 4;
-
-    ctx.fillStyle = "#ffd34f";
-
-    ctx.beginPath();
-    ctx.arc(c.x, c.y + bob, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#fff0a2";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = "#b87518";
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "center";
-
-    ctx.fillText("$", c.x, c.y + 4 + bob);
-  }
-
-  // ENEMY FISH
-  function drawEnemy(e) {
-    if (!e.alive) return;
-
-    ctx.save();
-    ctx.translate(e.x, e.y);
-
-    if (e.vx < 0) {
-      ctx.scale(-1, 1);
-    }
-
-    ctx.fillStyle = "#f36c50";
-
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 15, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#ffbd57";
-
-    ctx.beginPath();
-    ctx.moveTo(15, 0);
-    ctx.lineTo(31, -13);
-    ctx.lineTo(29, 13);
-    ctx.fill();
-
-    ctx.fillStyle = "white";
-
-    ctx.beginPath();
-    ctx.arc(-8, -5, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#172b48";
-
-    ctx.beginPath();
-    ctx.arc(-9, -5, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#793b46";
-    ctx.lineWidth = 2;
-
-    ctx.beginPath();
-    ctx.moveTo(-15, 5);
-    ctx.lineTo(-5, 8);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  // PLAYER CHARACTER
-  function drawPlayer() {
-    if (
-      player.invuln > 0 &&
-      Math.floor(worldTime * 15) % 2 === 0
-    ) {
-      return;
-    }
-
-    const x = player.x;
-    const y = player.y;
-
-    // FACE
-    ctx.fillStyle = "#efb27a";
-
-    ctx.beginPath();
-    ctx.arc(x + 17, y + 10, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    // BLUE HAIR
-    ctx.fillStyle = "#168bd0";
-
-    ctx.beginPath();
-    ctx.arc(x + 17, y + 7, 14, Math.PI, Math.PI * 2);
-    ctx.lineTo(x + 29, y + 10);
-    ctx.lineTo(x + 6, y + 11);
-    ctx.fill();
-
-    // BODY
-    ctx.fillStyle = "#183d67";
-    ctx.fillRect(x + 5, y + 23, 24, 18);
-
-    // LEGS
-    ctx.fillStyle = "#e5a04f";
-    ctx.fillRect(x + 4, y + 40, 10, 8);
-    ctx.fillRect(x + 20, y + 40, 10, 8);
-
-    // ARM
-    ctx.fillStyle = "#ffe2a5";
-    ctx.fillRect(x + 28, y + 24, 8, 17);
-
-    // EYE
-    ctx.fillStyle = "#8de7e2";
-
-    ctx.beginPath();
-    ctx.arc(x + 18, y + 11, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#172f52";
-
-    ctx.beginPath();
-    ctx.arc(x + 22, y + 10, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // TREASURE CHEST
-  function drawChest() {
-    const x = chest.x;
-    const y = chest.y;
-
-    rounded(x, y + 12, chest.w, chest.h - 12, 8, "#a94c2c");
-    rounded(x, y, chest.w, 23, 9, "#f3c45d");
-
-    ctx.fillStyle = "#e8a63d";
-    ctx.fillRect(x + 7, y + 24, chest.w - 14, 7);
-
-    ctx.fillStyle = "#ffe68a";
-    ctx.fillRect(x + 27, y + 10, 9, 34);
-
-    ctx.fillStyle = "#fff0a0";
-
-    ctx.beginPath();
-    ctx.arc(x + 31, y + 27, 7, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // SCORE AND LIVES
-  function drawHUD() {
-    rounded(18, 16, 230, 72, 15, "#062a49b9");
-
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 20px Arial";
-    ctx.textAlign = "left";
-
-    ctx.fillText("♥ ".repeat(lives).trim(), 32, 43);
-
-    ctx.font = "bold 16px Arial";
-    ctx.fillText(`COINS  ${score}`, 32, 70);
-
-    rounded(730, 18, 250, 54, 14, "#062a49b9");
-
-    ctx.fillStyle = "#ffe17b";
-    ctx.font = "bold 18px Arial";
-    ctx.textAlign = "center";
-
-    ctx.fillText(
-      `LEVEL ${level}  •  ${levels[level].name}`,
-      855,
-      51
-    );
-
-    ctx.fillStyle = "#eaffff";
-    ctx.font = "13px Arial";
-    ctx.textAlign = "left";
-
-    ctx.fillText("Reach the treasure chest!", 18, 112);
-  }
-
-  // DRAW GAME
-  function draw() {
-    drawBackground();
-
-    if (mode === "playing" || mode === "message") {
-      drawPlatforms();
-
-      coins.forEach(drawCoin);
-      enemies.forEach(drawEnemy);
-
-      drawChest();
-      drawPlayer();
-
-      particles.forEach(p => {
-        ctx.globalAlpha = p.life / 30;
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, 4, 4);
-        ctx.globalAlpha = 1;
-      });
-
-      drawHUD();
-    }
-    else {
-      // MENU FISH ANIMATION
-      for (let i = 0; i < 9; i++) {
-        drawEnemy({
-          x: 90 + i * 105 + Math.sin(worldTime + i) * 18,
-          y: 330 + (i % 3) * 65,
-          vx: 1,
-          alive: true
-        });
-      }
-
-      ctx.fillStyle = "#e7ffff";
-      ctx.font = "bold 25px Arial";
-      ctx.textAlign = "center";
-
-      ctx.fillText(
-        "A bright ocean adventure awaits...",
-        W / 2,
-        500
-      );
-    }
-  }
-
-  // GAME LOOP
-  function loop(t) {
-    const dt = Math.min((t - lastTime) / 1000 || 0, 0.032);
-
-    lastTime = t;
-
-    update(dt);
-    draw();
-
-    requestAnimationFrame(loop);
-  }
-
-  // INITIALIZE
-  resetLevel();
-  requestAnimationFrame(loop);
-
-})();
->>>>>>> 9ec3668a8481457493389e3ad5083dc2c686bde9
