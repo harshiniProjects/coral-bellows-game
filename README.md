@@ -107,6 +107,3 @@ The objective is to collect coins, avoid enemies, manage the available lives and
 
 🐬 Explore the ocean, collect treasures, and enjoy the adventure!
 =======
-# coral-bellows-game
-G1204: Coral Bellows is a 2D underwater resource-management game built using HTML5 Canvas, CSS, and JavaScript. Explore 20 challenging phases in bioluminescent reef environments,operate atoll-current bellows networks,maintain forge temperatures,avoid collapsing floor tiles and calcifying tide barriers,and complete increasingly difficult challenges.
->>>>>>> 9ec3668a8481457493389e3ad5083dc2c686bde9
