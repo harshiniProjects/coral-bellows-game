@@ -1,116 +1,243 @@
 
-body {
+* {
     margin: 0;
-    text-align: center;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
     font-family: Arial, sans-serif;
-    background: #001f3f;
     color: white;
+    background: linear-gradient(135deg, #020024, #062b55, #087eaa);
 }
 
-h1 {
-    color: #5ee7ff;
-    margin-top: 25px;
+.game-container {
+    width: 90%;
+    max-width: 850px;
+    text-align: center;
 }
 
-#game {
-    width: 500px;
-    height: 300px;
-    margin: 20px auto;
-    position: relative;
-    overflow: hidden;
-    border: 4px solid #5ee7ff;
-    border-radius: 12px;
-    background: linear-gradient(#087eaa, #00334d);
+header h1 {
+    color: #69f5ff;
+    margin-bottom: 8px;
+    text-shadow: 0 0 20px #00eaff;
 }
 
-#player, #hearth, #exit, .obstacle {
-    position: absolute;
-    z-index: 2;
-}
-
-#player {
-    left: 30px;
-    top: 130px;
-    font-size: 32px;
-}
-
-#hearth {
-    left: 220px;
-    top: 130px;
-    font-size: 35px;
-}
-
-#exit {
-    right: 20px;
-    top: 130px;
-    font-size: 35px;
-}
-
-.obstacle {
-    display: none;
-    font-size: 38px;
-}
-
-#kelp1 {
-    left: 130px;
-    top: 65px;
-    animation: moveKelp 2s infinite alternate ease-in-out;
-}
-
-#kelp2 {
-    left: 300px;
-    top: 205px;
-    animation: moveKelp 2.5s infinite alternate-reverse ease-in-out;
-}
-
-#bubble1 {
-    left: 120px;
-    top: 190px;
-    animation: moveBubble 2s infinite alternate;
-}
-
-#bubble2 {
-    left: 340px;
-    top: 65px;
-    animation: moveBubble 2.5s infinite alternate-reverse;
-}
-
-@keyframes moveKelp {
-    from { transform: translateX(0); }
-    to { transform: translateX(65px); }
-}
-
-@keyframes moveBubble {
-    from { transform: translateY(0); }
-    to { transform: translateY(-65px); }
-}
-
-#message {
-    color: #ffe66d;
+header p {
+    color: #ffd700;
+    margin-bottom: 15px;
     font-weight: bold;
 }
 
-.controls {
-    color: #8be9fd;
+.status-panel {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #07152f;
+    border: 2px solid #00d9ff;
+    border-radius: 10px;
+}
+
+#message {
+    color: #7df9ff;
+}
+
+#game {
+    width: 100%;
+    height: 430px;
+    position: relative;
+    overflow: hidden;
+    border: 4px solid #00d9ff;
+    border-radius: 15px;
+    background:
+        radial-gradient(circle at 50% 35%, #167da0, transparent 45%),
+        linear-gradient(#063b68, #001329);
+    box-shadow: 0 0 30px #00d9ff;
+}
+
+.guardian {
+    position: absolute;
+    top: 35px;
+    left: 39%;
+    font-size: 85px;
+    filter: drop-shadow(0 0 20px cyan);
+    animation: guardianGlow 2s infinite alternate;
+}
+
+.guardian-label {
+    position: absolute;
+    top: 125px;
+    left: 40%;
+    font-size: 12px;
+    color: #ffe78a;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.crystal {
+    position: absolute;
+    font-size: 40px;
+    animation: crystalGlow 2s infinite alternate;
+}
+
+.crystal1 {
+    top: 100px;
+    left: 15%;
+}
+
+.crystal2 {
+    top: 180px;
+    right: 15%;
+}
+
+.coral {
+    position: absolute;
+    font-size: 45px;
+    bottom: 15px;
+}
+
+.coral1 {
+    left: 25%;
+}
+
+.coral2 {
+    right: 25%;
+}
+
+#treasure {
+    position: absolute;
+    top: 175px;
+    left: 47%;
+    font-size: 55px;
+    animation: treasureGlow 1s infinite alternate;
+}
+
+.treasure-label {
+    position: absolute;
+    top: 240px;
+    left: 39%;
+    color: #ffe78a;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+#player {
+    position: absolute;
+    left: 50px;
+    top: 330px;
+    font-size: 35px;
+    z-index: 5;
+}
+
+#hearth {
+    position: absolute;
+    bottom: 25px;
+    left: 40px;
+    font-size: 40px;
+    animation: fireGlow 1s infinite alternate;
+}
+
+#exit {
+    position: absolute;
+    right: 35px;
+    bottom: 25px;
+    font-size: 45px;
+    opacity: 0.4;
+}
+
+#exit.unlocked {
+    opacity: 1;
+    filter: drop-shadow(0 0 15px gold);
+}
+
+.instructions {
+    margin-top: 15px;
+    line-height: 1.8;
+    color: #c7f5ff;
 }
 
 button {
-    background: #00bcd4;
-    color: #001f3f;
+    padding: 11px 25px;
+    margin-top: 10px;
     border: none;
-    padding: 12px 25px;
     border-radius: 8px;
-    font-size: 16px;
+    background: #00d9ff;
+    color: #001b2e;
     font-weight: bold;
     cursor: pointer;
 }
 
 button:hover {
-    background: #5ee7ff;
+    background: #a5f7ff;
 }
 
-@media (max-width: 550px) {
-    #game {
-        width: 95%;
+#victory {
+    margin-top: 20px;
+    padding: 25px;
+    border: 3px solid gold;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #102b50, #087eaa);
+    box-shadow: 0 0 25px gold;
+    line-height: 2;
+}
+
+#victory h2 {
+    color: #ffd700;
+    text-shadow: 0 0 15px gold;
+}
+
+#victory h3 {
+    color: #7df9ff;
+}
+
+.hidden {
+    display: none;
+}
+
+@keyframes guardianGlow {
+    from {
+        filter: drop-shadow(0 0 5px cyan);
+        transform: scale(1);
+    }
+    to {
+        filter: drop-shadow(0 0 25px #00ffff);
+        transform: scale(1.08);
+    }
+}
+
+@keyframes crystalGlow {
+    from {
+        filter: drop-shadow(0 0 3px cyan);
+    }
+    to {
+        filter: drop-shadow(0 0 18px #00ffff);
+    }
+}
+
+@keyframes treasureGlow {
+    from {
+        filter: drop-shadow(0 0 5px #00eaff);
+        transform: scale(1);
+    }
+    to {
+        filter: drop-shadow(0 0 30px gold);
+        transform: scale(1.2);
+    }
+}
+
+@keyframes fireGlow {
+    from {
+        filter: drop-shadow(0 0 3px orange);
+    }
+    to {
+        filter: drop-shadow(0 0 15px gold);
     }
 }
