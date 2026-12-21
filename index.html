@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<<<<<<< HEAD
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Coral Ocean Adventure</title>
@@ -97,5 +98,733 @@
 </div>
 
 <script src="script.js"></script>
+=======
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coral Ocean Adventure</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#063b65, #00172e);
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+.game {
+  width: min(1000px, 96vw);
+  aspect-ratio: 5 / 3;
+  position: relative;
+  overflow: hidden;
+  border: 4px solid #a6f3e5;
+  border-radius: 15px;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 15px;
+  background: #001d3bdc;
+}
+
+.hidden {
+  display: none;
+}
+
+.panel {
+  width: min(90%, 520px);
+  padding: 25px;
+  text-align: center;
+  border: 2px solid #9cf5e2;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #07516b, #061d3b);
+}
+
+h1 {
+  font-size: clamp(32px, 6vw, 60px);
+  margin: 10px;
+  color: #ffe17a;
+}
+
+h2 {
+  font-size: 34px;
+  color: #ffe17a;
+}
+
+p, li {
+  line-height: 1.6;
+}
+
+button {
+  padding: 13px 25px;
+  margin: 7px;
+  border: none;
+  border-radius: 30px;
+  background: #ffd45c;
+  color: #06334d;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  transform: scale(1.05);
+}
+
+.secondary {
+  background: #168ca0;
+  color: white;
+}
+
+ul {
+  text-align: left;
+}
+
+@media(max-width: 600px) {
+  .panel {
+    padding: 12px;
+  }
+
+  h2 {
+    font-size: 24px;
+  }
+
+  li, p {
+    font-size: 12px;
+  }
+
+  button {
+    padding: 9px 14px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<canvas id="canvas" width="1000" height="600"></canvas>
+
+<!-- HOME SCREEN -->
+<section id="home" class="screen">
+  <div class="panel">
+    <h1>🌊 Coral Ocean Adventure</h1>
+    <p>Explore the underwater world!</p>
+    <p>Collect coins and find hidden treasures.</p>
+
+    <button onclick="startGame()">START GAME</button>
+    <button class="secondary" onclick="showInstructions()">
+      INSTRUCTIONS
+    </button>
+  </div>
+</section>
+
+<!-- INSTRUCTIONS -->
+<section id="instructions" class="screen hidden">
+  <div class="panel">
+    <h2>How To Play</h2>
+
+    <ul>
+      <li>Arrow Keys / A and D - Move</li>
+      <li>Space / Up Arrow - Jump</li>
+      <li>Collect coins to increase score.</li>
+      <li>Avoid dangerous fishes.</li>
+      <li>Reach the treasure chest to finish the level.</li>
+      <li>Complete each level before the timer ends.</li>
+    </ul>
+
+    <button onclick="startGame()">LET'S PLAY</button>
+    <button class="secondary" onclick="goHome()">BACK</button>
+  </div>
+</section>
+
+<!-- MESSAGE SCREEN -->
+<section id="message" class="screen hidden">
+  <div class="panel">
+    <h2 id="messageTitle"></h2>
+    <p id="messageText"></p>
+    <button id="messageButton" onclick="messageAction()">
+      CONTINUE
+    </button>
+    <button class="secondary" onclick="goHome()">
+      MAIN MENU
+    </button>
+  </div>
+</section>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+let level = 1;
+let score = 0;
+let lives = 3;
+let timer = 60;
+let mode = "home";
+let lastTime = 0;
+let elapsed = 0;
+
+let keys = {};
+
+let player;
+let coins = [];
+let enemies = [];
+let platforms = [];
+let chest;
+let bubbles = [];
+
+const levelData = {
+  1: {
+    name: "Sunken Ship",
+    background: ["#26b6c7", "#063d68"],
+    platforms: [
+      [0,540,1000,60],
+      [120,445,180,22],
+      [380,365,170,22],
+      [650,455,190,22],
+      [820,310,150,22],
+      [30,270,140,22]
+    ],
+    coins: [
+      [180,405],[235,405],
+      [425,325],[485,325],
+      [700,415],[760,415],
+      [875,270],[930,270]
+    ],
+    enemies: [
+      [330,510,1.5],
+      [590,510,-1.3],
+      [770,420,1.4]
+    ],
+    chest: [900,245]
+  },
+
+  2: {
+    name: "Deep Coral Reef",
+    background: ["#1687b6", "#061e54"],
+    platforms: [
+      [0,540,1000,60],
+      [70,440,150,22],
+      [300,350,170,22],
+      [540,440,160,22],
+      [760,340,190,22],
+      [390,235,150,22],
+      [60,270,120,22]
+    ],
+    coins: [
+      [115,400],[170,400],
+      [345,310],[405,310],
+      [585,400],[645,400],
+      [810,300],[870,300],
+      [440,195]
+    ],
+    enemies: [
+      [250,510,1.7],
+      [500,405,-1.5],
+      [720,510,1.6],
+      [610,205,-1.2]
+    ],
+    chest: [870,275]
+  }
+};
+
+function hideScreens() {
+  document.querySelectorAll(".screen").forEach(s => {
+    s.classList.add("hidden");
+  });
+}
+
+function goHome() {
+  mode = "home";
+  hideScreens();
+  document.getElementById("home").classList.remove("hidden");
+}
+
+function showInstructions() {
+  mode = "instructions";
+  hideScreens();
+  document.getElementById("instructions").classList.remove("hidden");
+}
+
+function startGame() {
+  level = 1;
+  score = 0;
+  lives = 3;
+  setupLevel();
+  mode = "playing";
+  hideScreens();
+}
+
+function setupLevel() {
+  timer = 60;
+
+  const data = levelData[level];
+
+  platforms = data.platforms.map(p => ({
+    x:p[0], y:p[1], w:p[2], h:p[3]
+  }));
+
+  coins = data.coins.map(c => ({
+    x:c[0], y:c[1], collected:false
+  }));
+
+  enemies = data.enemies.map(e => ({
+    x:e[0],
+    y:e[1],
+    vx:e[2],
+    start:e[0],
+    alive:true
+  }));
+
+  chest = {
+    x:data.chest[0],
+    y:data.chest[1],
+    w:62,
+    h:48
+  };
+
+  player = {
+    x:50,
+    y:475,
+    w:34,
+    h:48,
+    vx:0,
+    vy:0,
+    ground:false,
+    invulnerable:0
+  };
+}
+
+function showMessage(title, text, button, action) {
+  mode = "message";
+
+  document.getElementById("messageTitle").textContent = title;
+  document.getElementById("messageText").textContent = text;
+  document.getElementById("messageButton").textContent = button;
+
+  nextAction = action;
+
+  hideScreens();
+  document.getElementById("message").classList.remove("hidden");
+}
+
+let nextAction = "";
+
+function messageAction() {
+  if (nextAction === "level2") {
+    level = 2;
+    setupLevel();
+    mode = "playing";
+    hideScreens();
+  }
+
+  else if (nextAction === "restart") {
+    startGame();
+  }
+
+  else {
+    goHome();
+  }
+}
+
+window.addEventListener("keydown", e => {
+  keys[e.code] = true;
+
+  if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code)) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("keyup", e => {
+  keys[e.code] = false;
+});
+
+function collision(a,b) {
+  return (
+    a.x < b.x+b.w &&
+    a.x+a.w > b.x &&
+    a.y < b.y+b.h &&
+    a.y+a.h > b.y
+  );
+}
+
+function update(dt) {
+  if (mode !== "playing") return;
+
+  elapsed += dt;
+  timer -= dt;
+
+  if (timer <= 0) {
+    timer = 0;
+
+    showMessage(
+      "⏰ TIME'S UP!",
+      "You ran out of time! Try again to find the treasure.",
+      "TRY AGAIN",
+      "restart"
+    );
+    return;
+  }
+
+  const left = keys.ArrowLeft || keys.KeyA;
+  const right = keys.ArrowRight || keys.KeyD;
+  const jump = keys.ArrowUp || keys.KeyW || keys.Space;
+
+  // PLAYER MOVEMENT
+  player.vx = (right ? 3.5 : 0) - (left ? 3.5 : 0);
+  player.x += player.vx * dt * 60;
+
+  player.x = Math.max(0, Math.min(W-player.w, player.x));
+
+  // JUMP
+  if (jump && player.ground) {
+    player.vy = -10.5;
+    player.ground = false;
+  }
+
+  player.vy += 0.42 * dt * 60;
+  player.y += player.vy * dt * 60;
+
+  player.ground = false;
+
+  // PLATFORM COLLISION
+  for (const p of platforms) {
+    if (
+      player.vy >= 0 &&
+      player.x+player.w > p.x &&
+      player.x < p.x+p.w &&
+      player.y+player.h >= p.y &&
+      player.y+player.h-player.vy*dt*60 <= p.y+8
+    ) {
+      player.y = p.y-player.h;
+      player.vy = 0;
+      player.ground = true;
+    }
+  }
+
+  if (player.y > H+20) {
+    hurtPlayer();
+  }
+
+  // COLLECT COINS
+  for (const c of coins) {
+    if (!c.collected &&
+      collision(player,{x:c.x-12,y:c.y-12,w:24,h:24})) {
+      c.collected = true;
+      score += 10;
+    }
+  }
+
+  // ENEMY MOVEMENT
+  for (const e of enemies) {
+    if (!e.alive) continue;
+
+    e.x += e.vx * dt * 60;
+
+    if (Math.abs(e.x-e.start) > 75) {
+      e.vx *= -1;
+    }
+
+    if (collision(player,{x:e.x-20,y:e.y-15,w:40,h:30}) &&
+        player.invulnerable <= 0) {
+
+      if (player.vy > 1 && player.y+player.h < e.y+8) {
+        e.alive = false;
+        player.vy = -7;
+        score += 20;
+      } else {
+        hurtPlayer();
+      }
+    }
+  }
+
+  if (player.invulnerable > 0) {
+    player.invulnerable -= dt*60;
+  }
+
+  // TREASURE CHEST
+  if (collision(player,chest)) {
+    if (level === 1) {
+      showMessage(
+        "🎉 CONGRATULATIONS!",
+        "Amazing! You completed Level 1: Sunken Ship! Your score is " +
+        score + ". Get ready for Level 2!",
+        "PLAY LEVEL 2",
+        "level2"
+      );
+    } else {
+      showMessage(
+        "🏆 CONGRATULATIONS!",
+        "SUPER! You completed BOTH LEVELS! You are the CHAMPION OF THE OCEAN! Final Score: " +
+        score + ". Thank you for playing Coral Ocean Adventure!",
+        "PLAY AGAIN",
+        "restart"
+      );
+    }
+  }
+}
+
+function hurtPlayer() {
+  if (player.invulnerable > 0) return;
+
+  lives--;
+  player.x = 50;
+  player.y = 475;
+  player.vy = 0;
+  player.invulnerable = 90;
+
+  if (lives <= 0) {
+    showMessage(
+      "GAME OVER",
+      "You lost all your lives! Your score: " + score,
+      "TRY AGAIN",
+      "restart"
+    );
+  }
+}
+
+// DRAW BACKGROUND
+function drawBackground() {
+  const colors = levelData[level].background;
+  const gradient = ctx.createLinearGradient(0,0,0,H);
+
+  gradient.addColorStop(0,colors[0]);
+  gradient.addColorStop(1,colors[1]);
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,W,H);
+
+  // BUBBLES
+  for (let i=0;i<30;i++) {
+    const x = (i*47)%W;
+    const y = (i*71 + elapsed*25)%H;
+
+    ctx.strokeStyle = "#d9ffff88";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(x,y,4+(i%4),0,Math.PI*2);
+    ctx.stroke();
+  }
+
+  // SEAWEED
+  for (let i=0;i<14;i++) {
+    const x = i*75+10;
+
+    ctx.strokeStyle = "#39b78e";
+    ctx.lineWidth = 7;
+
+    ctx.beginPath();
+    ctx.moveTo(x,550);
+    ctx.quadraticCurveTo(x-20,490,x+10,440);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#d7d39a";
+  ctx.fillRect(0,560,W,40);
+}
+
+function drawPlatforms() {
+  platforms.forEach(p => {
+    ctx.fillStyle = "#55a98e";
+    ctx.fillRect(p.x,p.y,p.w,p.h);
+
+    ctx.fillStyle = "#b4e8b7";
+    ctx.fillRect(p.x,p.y,p.w,7);
+  });
+}
+
+function drawCoins() {
+  coins.forEach(c => {
+    if (c.collected) return;
+
+    const bob = Math.sin(elapsed*4+c.x)*4;
+
+    ctx.fillStyle = "#ffd447";
+    ctx.beginPath();
+    ctx.arc(c.x,c.y+bob,11,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#fff2a3";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#a56b16";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("$",c.x,c.y+4+bob);
+  });
+}
+
+function drawEnemies() {
+  enemies.forEach(e => {
+    if (!e.alive) return;
+
+    ctx.save();
+    ctx.translate(e.x,e.y);
+
+    if (e.vx < 0) ctx.scale(-1,1);
+
+    ctx.fillStyle = "#f36c50";
+    ctx.beginPath();
+    ctx.ellipse(0,0,22,15,0,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffbd57";
+    ctx.beginPath();
+    ctx.moveTo(15,0);
+    ctx.lineTo(32,-13);
+    ctx.lineTo(30,13);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(-8,-5,5,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#172b48";
+    ctx.beginPath();
+    ctx.arc(-9,-5,2,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+  });
+}
+
+function drawPlayer() {
+  if (player.invulnerable > 0 &&
+      Math.floor(elapsed*15)%2===0) return;
+
+  const x=player.x;
+  const y=player.y;
+
+  // HEAD
+  ctx.fillStyle="#efb27a";
+  ctx.beginPath();
+  ctx.arc(x+17,y+10,13,0,Math.PI*2);
+  ctx.fill();
+
+  // HAIR
+  ctx.fillStyle="#168bd0";
+  ctx.beginPath();
+  ctx.arc(x+17,y+7,14,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // BODY
+  ctx.fillStyle="#183d67";
+  ctx.fillRect(x+5,y+23,24,18);
+
+  // LEGS
+  ctx.fillStyle="#e5a04f";
+  ctx.fillRect(x+4,y+40,10,8);
+  ctx.fillRect(x+20,y+40,10,8);
+
+  // EYE
+  ctx.fillStyle="#172f52";
+  ctx.beginPath();
+  ctx.arc(x+22,y+10,2,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawChest() {
+  const x=chest.x;
+  const y=chest.y;
+
+  ctx.fillStyle="#a94c2c";
+  ctx.fillRect(x,y+15,62,33);
+
+  ctx.fillStyle="#f3c45d";
+  ctx.fillRect(x,y,62,23);
+
+  ctx.fillStyle="#fff0a0";
+  ctx.fillRect(x+27,y+12,9,32);
+}
+
+function drawHUD() {
+  ctx.fillStyle="#062a49cc";
+  ctx.fillRect(15,15,220,85);
+
+  ctx.fillStyle="white";
+  ctx.font="bold 20px Arial";
+  ctx.textAlign="left";
+
+  ctx.fillText("♥ ".repeat(lives),25,43);
+
+  ctx.font="bold 17px Arial";
+  ctx.fillText("SCORE: "+score,25,76);
+
+  ctx.fillStyle="#062a49cc";
+  ctx.fillRect(390,15,190,50);
+
+  ctx.fillStyle=timer<=10?"#ff7777":"#ffffff";
+  ctx.font="bold 22px Arial";
+  ctx.textAlign="center";
+
+  ctx.fillText("⏱ "+Math.ceil(timer)+"s",485,48);
+
+  ctx.fillStyle="#062a49cc";
+  ctx.fillRect(730,15,255,50);
+
+  ctx.fillStyle="#ffe17b";
+  ctx.font="bold 17px Arial";
+
+  ctx.fillText(
+    "LEVEL "+level+" - "+levelData[level].name,
+    855,
+    46
+  );
+}
+
+function draw() {
+  drawBackground();
+
+  if (mode === "playing" || mode === "message") {
+    drawPlatforms();
+    drawCoins();
+    drawEnemies();
+    drawChest();
+    drawPlayer();
+    drawHUD();
+  }
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp-lastTime)/1000 || 0,0.032);
+  lastTime = timestamp;
+
+  if (mode === "playing") {
+    update(dt);
+  }
+
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+setupLevel();
+requestAnimationFrame(gameLoop);
+</script>
+
+>>>>>>> 9ec3668a8481457493389e3ad5083dc2c686bde9
 </body>
 </html>

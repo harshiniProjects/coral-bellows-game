@@ -1,5 +1,6 @@
 
 * {
+<<<<<<< HEAD
     box-sizing: border-box;
 }
 
@@ -128,10 +129,140 @@ button:hover {
 
 .instructions {
     text-align: left;
+=======
+  box-sizing: border-box;
+}
+
+:root {
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  color: #f5ffff;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: radial-gradient(
+    circle at 50% 0%,
+    #1d7891,
+    #062b4a 70%
+  );
+}
+
+.game-shell {
+  position: relative;
+  width: min(100%, 1000px);
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  border: 4px solid #a4e9df;
+  border-radius: 18px;
+  box-shadow: 0 22px 60px #001523aa;
+  background: #087e9b;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: linear-gradient(
+    120deg,
+    #031f3bdc,
+    #075a70c9
+  );
+}
+
+.hidden {
+  display: none;
+}
+
+.panel {
+  width: min(90%, 520px);
+  padding: 30px 34px;
+  text-align: center;
+  border: 2px solid #b8f3e6;
+  border-radius: 22px;
+  background: linear-gradient(
+    145deg,
+    #063b56ee,
+    #071f3aee
+  );
+  box-shadow: 0 12px 35px #001a2dcc;
+}
+
+.eyebrow {
+  color: #8df3d8;
+  letter-spacing: 3px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+h1 {
+  margin: 10px 0;
+  font-size: clamp(34px, 6vw, 62px);
+  line-height: .98;
+  text-shadow: 0 5px #06304a;
+}
+
+h1 span {
+  color: #ffd76a;
+}
+
+h2 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 10px 0 18px;
+}
+
+.intro {
+  color: #d5f7f5;
+  line-height: 1.55;
+}
+
+button {
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 25px;
+  margin: 8px 5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+  color: #06314a;
+  transition: transform .15s, filter .15s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.primary {
+  background: linear-gradient(#ffe88b, #ffb832);
+  box-shadow: 0 5px #b66a18;
+}
+
+.secondary {
+  color: #eaffff;
+  background: #137e91;
+  box-shadow: 0 5px #075365;
+}
+
+.instructions {
+  text-align: left;
+>>>>>>> 9ec3668a8481457493389e3ad5083dc2c686bde9
 }
 
 .instructions h2,
 .instructions .eyebrow {
+<<<<<<< HEAD
     text-align: center;
 }
 
@@ -187,4 +318,60 @@ button:hover {
         font-size: 13px;
         line-height: 1.5;
     }
+=======
+  text-align: center;
+}
+
+.instructions ul {
+  padding-left: 22px;
+  line-height: 1.8;
+  color: #e0ffff;
+}
+
+.instructions li {
+  margin: 7px 0;
+}
+
+.touch-controls {
+  display: none;
+  position: absolute;
+  inset: auto 12px 12px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch-controls button {
+  pointer-events: auto;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  margin: 0;
+  color: white;
+  background: #073d62bb;
+  border: 1px solid #c5fff1;
+}
+
+@media (max-width: 700px) {
+  body {
+    padding: 5px;
+  }
+
+  .game-shell {
+    border-width: 2px;
+    border-radius: 10px;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+
+  .touch-controls {
+    display: flex;
+  }
+
+  .instructions ul {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+>>>>>>> 9ec3668a8481457493389e3ad5083dc2c686bde9
 }
