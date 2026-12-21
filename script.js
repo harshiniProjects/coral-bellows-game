@@ -67,11 +67,11 @@ function heatHearth() {
 
         if (temperature >= 65) {
             message.textContent =
-                "🔥 Shadow Hearth activated! Find the exit!";
+                "🔥 Dragon Hearth activated! Find the exit!";
             exit.style.opacity = "1";
         } else {
             message.textContent =
-                "The Shadow Reef is getting warmer!";
+                "The Dragon's Lair is getting warmer!";
         }
     } else {
         message.textContent = "Move closer to the hearth!";
@@ -91,7 +91,7 @@ function checkExit() {
     if (touching && temperature >= 65) {
         gameWon = true;
         message.textContent =
-            "🎉 Phase 14 Completed! You escaped the Shadow Reef!";
+            "🎉 Phase 15 Completed! You escaped the Dragon's Lair!";
     } else if (touching) {
         message.textContent =
             "Heat the hearth to 65°C to unlock the exit!";
@@ -108,7 +108,7 @@ function restartGame() {
     temperatureFill.style.width = "30.76%";
     exit.style.opacity = "0.4";
 
-    message.textContent = "Enter the mysterious Shadow Reef!";
+    message.textContent = "Enter the dangerous Dragon's Lair!";
 
     updatePlayer();
 }
