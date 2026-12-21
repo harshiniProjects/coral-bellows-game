@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coral Ocean Adventure</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="game-shell">
+
+    <canvas id="game" width="1000" height="600"></canvas>
+
+    <!-- HOME SCREEN -->
+    <div class="screen" id="homeScreen">
+        <div class="panel">
+            <p class="eyebrow">UNDERWATER ADVENTURE</p>
+            <h1>CORAL <span>OCEAN</span></h1>
+            <h2>Adventure</h2>
+            <p class="intro">
+                Explore the beautiful underwater world!
+                Collect coins, avoid dangerous fish and
+                discover hidden treasures.
+            </p>
+
+            <button class="primary" onclick="startGame()">
+                START GAME
+            </button>
+
+            <button class="secondary" onclick="showInstructions()">
+                INSTRUCTIONS
+            </button>
+        </div>
+    </div>
+
+    <!-- INSTRUCTIONS SCREEN -->
+    <div class="screen hidden" id="instructionsScreen">
+        <div class="panel instructions">
+            <p class="eyebrow">HOW TO PLAY</p>
+            <h2>Instructions</h2>
+
+            <ul>
+                <li>Use LEFT and RIGHT arrows to move.</li>
+                <li>Press SPACE or UP arrow to jump.</li>
+                <li>Collect golden coins to increase your score.</li>
+                <li>Avoid dangerous fish.</li>
+                <li>Reach the treasure chest to complete each level.</li>
+                <li>You have 3 lives and 60 seconds per level.</li>
+                <li>Complete both levels to win the game.</li>
+            </ul>
+
+            <button class="primary" onclick="startGame()">
+                PLAY NOW
+            </button>
+
+            <button class="secondary" onclick="backHome()">
+                BACK
+            </button>
+        </div>
+    </div>
+
+    <!-- MESSAGE SCREEN -->
+    <div class="screen hidden" id="messageScreen">
+        <div class="panel">
+            <p class="eyebrow">OCEAN ADVENTURE</p>
+            <h2 id="messageTitle">Level Completed!</h2>
+            <p class="intro" id="messageText"></p>
+
+            <button class="primary" id="messageButton"
+                onclick="handleMessageAction()">
+                CONTINUE
+            </button>
+        </div>
+    </div>
+
+    <!-- MOBILE CONTROLS -->
+    <div class="touch-controls" id="touchControls">
+        <div>
+            <button
+                onpointerdown="moveLeft()"
+                onpointerup="stopMove()"
+                onpointerleave="stopMove()"
+                onpointercancel="stopMove()">◀</button>
+
+            <button
+                onpointerdown="moveRight()"
+                onpointerup="stopMove()"
+                onpointerleave="stopMove()"
+                onpointercancel="stopMove()">▶</button>
+        </div>
+
+        <button onclick="jump()">⬆</button>
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
