@@ -67,11 +67,11 @@ function heatHearth() {
 
         if (temperature >= 65) {
             message.textContent =
-                "🔥 Crystal Hearth activated! Find the exit!";
+                "🔥 Shadow Hearth activated! Find the exit!";
             exit.style.opacity = "1";
         } else {
             message.textContent =
-                "The Crystal Hearth is getting warmer!";
+                "The Shadow Reef is getting warmer!";
         }
     } else {
         message.textContent = "Move closer to the hearth!";
@@ -91,7 +91,7 @@ function checkExit() {
     if (touching && temperature >= 65) {
         gameWon = true;
         message.textContent =
-            "🎉 Phase 11 Completed! The Crystal Abyss is conquered!";
+            "🎉 Phase 14 Completed! You escaped the Shadow Reef!";
     } else if (touching) {
         message.textContent =
             "Heat the hearth to 65°C to unlock the exit!";
@@ -108,7 +108,7 @@ function restartGame() {
     temperatureFill.style.width = "30.76%";
     exit.style.opacity = "0.4";
 
-    message.textContent = "Explore the Crystal Abyss!";
+    message.textContent = "Enter the mysterious Shadow Reef!";
 
     updatePlayer();
 }
